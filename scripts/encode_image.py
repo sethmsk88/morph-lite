@@ -9,10 +9,10 @@ for i in range(256):
 
 # WARNING: The image height and width MUST match
 # the height and width of the files in the image directory
-img_width = 36
-img_height = 17
+img_width = 17
+img_height = 18
 img_num_pixels = img_height * img_width
-img_dir_name = "img_36x17"
+img_dir_name = "img_18x17"
 img_dir_path = "../img/" + img_dir_name + "/"
 img_data_dir_path = "../img_data/"
 
@@ -53,8 +53,8 @@ for filename in os.listdir(img_dir_path):
 			value = pixels[x, y]    	# Read pixel in image
 			
 			# Convert rgb values to hex
-			r_hex = padded_hex_format.format(gamma[value[0]], padding)
-			g_hex = padded_hex_format.format(gamma[value[1]], padding)
+			r_hex = padded_hex_format.format(gamma[value[1]], padding)
+			g_hex = padded_hex_format.format(gamma[value[0]], padding)
 			b_hex = padded_hex_format.format(gamma[value[2]], padding)
 
 			# Write hex values to file as a 32-bit hex color code
