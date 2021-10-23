@@ -4,9 +4,12 @@
 #include <FastLED.h>
 #include <EEPROM.h>
 
+#include "img_data/img_18x17.h"
+
 #define DATA_PIN 10
 #define BTN_PIN 9
 #define NUM_LEDS 36
+#define NUM_IMAGES 4
 
 
 /*********************************************************************************
@@ -22,7 +25,7 @@ void initEEPROM(bool force = false);
  * GLOBAL VARIABLES
  *********************************************************************************/
 // Version number should be incremented each time an update is pushed
-const uint16_t VERSION = 2;
+const uint16_t VERSION = 3;
 
 enum Pattern {
   PALETTE_SCROLL =         0,
@@ -35,7 +38,8 @@ enum Pattern {
   CYLON =                  7,
   FIRE_MID =               8,
   WARM_GLOW =              9,
-  COUNT =                 10  // Number of patterns
+  IMAGE =                 10,
+  COUNT =                 11  // Number of patterns
 };
 
 // EEPROM: 1024 Bytes (addresses are 16-bits in length)
@@ -513,6 +517,9 @@ void showPattern()
     case Pattern::WARM_GLOW:
       warmGlow();
       break;
+    case Pattern::IMAGE:
+      showImage();
+      break;
   }
 }
 
@@ -544,6 +551,7 @@ void nextMode()
 {
   // increment selected pattern index, and wrap around
   selectedPatternIdx = (selectedPatternIdx + 1) % Pattern::COUNT;
+  selectedColorIdx = 0;
 
   resetIndexesFlags();
   debug_selectedPatternColor();
@@ -576,6 +584,10 @@ void nextColor()
     case Pattern::WARM_GLOW:
       numColorsInMode = 1;
       break;
+
+    case Pattern::IMAGE:
+      numColorsInMode = NUM_IMAGES;
+      break;
     
     case Pattern::BREATHE:
       numColorsInMode = 8; // Colors are hardcoded into the breathe() function
@@ -594,6 +606,37 @@ void nextColor()
  ***************************               Patterns / Modes                ***************************
  **********************************                                 **********************************
  *****************************************************************************************************/
+
+
+/*********************************************************
+ * PATTERN FUNCTION
+ * Show an image one column at a time
+ *********************************************************/
+void showImage() {
+  uint8_t imgHeight = NUM_LEDS / 2;
+  uint32_t pixelColor;
+
+  // iterate through one column of image data
+  for (uint8_t i=0; i < imgHeight; i++) {
+    pixelColor = pgm_read_dword_near(img_18x17_data[selectedColorIdx] + pat_i_0);
+
+    // Set pixel color on front
+    leds[i] = pixelColor;
+
+    // Set pixel color on back
+    leds[NUM_LEDS - 1 - i] = pixelColor;
+
+    pat_i_0++;
+  }
+
+  // Reset pixel index once the end of the image array has been reached
+  if (pat_i_0 >= img_18x17_numPixels - 1) {
+    pat_i_0 = 0;
+  }
+
+  FastLED.show();
+}
+
 
 /*********************************************************
  * PATTERN FUNCTION
