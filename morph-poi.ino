@@ -4,12 +4,20 @@
 #include <FastLED.h>
 #include <EEPROM.h>
 
-#include "img_data/img_18x17.h"
+/*****************************************************************************
+ * Image Data Files
+ * NOTE: UPDATE THE NUM_IMAGES CONSTANT WHEN THESE IMG DATA FILES ARE CHANGED
+ *****************************************************************************/
+#include "img_data/img_18x18.h" // 2 images
+#include "img_data/img_18x20.h" // 3 images
+#include "img_data/img_18x24.h" // 1 image
+#include "img_data/img_18x26.h" // 1 image
+#include "img_data/img_18x34.h" // 1 image
 
 #define DATA_PIN 10
 #define BTN_PIN 9
 #define NUM_LEDS 36
-#define NUM_IMAGES 4
+#define NUM_IMAGES 8  // UPDATE THIS NUMBER IF THE IMG DATA HEADER FILES CHANGE
 
 
 /*********************************************************************************
@@ -615,10 +623,27 @@ void nextColor()
 void showImage() {
   uint8_t imgHeight = NUM_LEDS / 2;
   uint32_t pixelColor;
+  uint16_t imgPixelCount;
 
   // iterate through one column of image data
   for (uint8_t i=0; i < imgHeight; i++) {
-    pixelColor = pgm_read_dword_near(img_18x17_data[selectedColorIdx] + pat_i_0);
+    // Load from the correct image data file based on the image index
+    if (selectedColorIdx <= 0) {
+      // Adjust image index in data file by doing (selectedColorIdx % [NUM_IMAGES_IN_DATA_FILE])
+      pixelColor = pgm_read_dword_near(img_18x34_data[selectedColorIdx % 1] + pat_i_0);
+    }
+    else if (selectedColorIdx <= 1) {
+      pixelColor = pgm_read_dword_near(img_18x26_data[selectedColorIdx % 1] + pat_i_0);
+    }
+    else if (selectedColorIdx <= 2) {
+      pixelColor = pgm_read_dword_near(img_18x24_data[selectedColorIdx % 1] + pat_i_0);
+    }
+    else if (selectedColorIdx <= 5) {
+      pixelColor = pgm_read_dword_near(img_18x20_data[selectedColorIdx % 3] + pat_i_0);
+    }
+    else if (selectedColorIdx <= 7) {
+      pixelColor = pgm_read_dword_near(img_18x18_data[selectedColorIdx % 2] + pat_i_0);
+    }
 
     // Set pixel color on front
     leds[i] = pixelColor;
@@ -629,8 +654,25 @@ void showImage() {
     pat_i_0++;
   }
 
+  // Calculate number of pixels in selected image
+  if (selectedColorIdx < 1) {
+    imgPixelCount = sizeof(img_18x34_data[0]) / sizeof(*img_18x34_data[0]);
+  }
+  else if (selectedColorIdx < 2) {
+    imgPixelCount = sizeof(img_18x26_data[0]) / sizeof(*img_18x26_data[0]);
+  }
+  else if (selectedColorIdx < 3) {
+    imgPixelCount = sizeof(img_18x24_data[0]) / sizeof(*img_18x24_data[0]);
+  }
+  else if (selectedColorIdx < 6) {
+    imgPixelCount = sizeof(img_18x20_data[0]) / sizeof(*img_18x20_data[0]);
+  }
+  else if (selectedColorIdx < 8) {
+    imgPixelCount = sizeof(img_18x18_data[0]) / sizeof(*img_18x18_data[0]);
+  }
+
   // Reset pixel index once the end of the image array has been reached
-  if (pat_i_0 >= img_18x17_numPixels - 1) {
+  if (pat_i_0 >= imgPixelCount - 1) {
     pat_i_0 = 0;
   }
 
