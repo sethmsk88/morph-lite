@@ -9,15 +9,6 @@
  * NOTE: UPDATE THE NUM_IMAGES CONSTANT WHEN THESE IMG DATA FILES ARE CHANGED
  *****************************************************************************/
 #include "img_data.h"
-// #include "img_data/img_18x4.h" // 3 images
-// #include "img_data/img_18x5.h" // 1 images
-// #include "img_data/img_18x6.h" // 1 images
-// #include "img_data/img_18x18.h" // 3 images
-// #include "img_data/img_18x20.h" // 3 images
-// #include "img_data/img_18x24.h" // 1 image
-// #include "img_data/img_18x26.h" // 1 image
-// #include "img_data/img_18x34.h" // 1 image
-
 #define DATA_PIN 10
 #define BTN_PIN 9
 #define NUM_LEDS 36
@@ -638,17 +629,17 @@ void showImage() {
     // Load from the correct image data file based on the image index
     if (selectedColorIdx < IMG_GROUP_STARTING_INDEXES[0]) {
       // pixelColor = pgm_read_dword_near(img_18x4_data[selectedColorIdx] + pat_i_0);
-      pixelColor = pgm_read_dword_near(img_18x10_data[selectedColorIdx] + pat_i_0);
+      pixelColor = pgm_read_dword_near(img_18x14_data[selectedColorIdx] + pat_i_0);
       img_group_i = 0;
     }
     else if (selectedColorIdx < IMG_GROUP_STARTING_INDEXES[1]) {
       // pixelColor = pgm_read_dword_near(img_18x5_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[0]] + pat_i_0);
-      pixelColor = pgm_read_dword_near(img_18x14_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[0]] + pat_i_0);
+      pixelColor = pgm_read_dword_near(img_18x18_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[0]] + pat_i_0);
       img_group_i = 1;
     }
     else if (selectedColorIdx < IMG_GROUP_STARTING_INDEXES[2]) {
       // pixelColor = pgm_read_dword_near(img_18x6_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[1]] + pat_i_0);
-      pixelColor = pgm_read_dword_near(img_18x18_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[1]] + pat_i_0);
+      pixelColor = pgm_read_dword_near(img_18x36_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[1]] + pat_i_0);
       img_group_i = 2;
     }
     /*************
