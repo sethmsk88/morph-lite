@@ -106,7 +106,8 @@ uint32_t patternTimer = 0;  // Used for empty playlists
 uint8_t hueIndex = 0; // Index used for rotating hues
 const uint8_t colorShiftDelay = 30;
 uint32_t displayAlertTimer = 0;
-bool displayAlert = false;
+bool displayAlertFlag = false;
+bool displayAlertReset = false;
 bool waiting = false;
 bool waitActionPerformed = false;
 bool waitBtnHoldRelease = false;
@@ -160,6 +161,18 @@ void initEEPROM(bool force) {
       EEPROM.update(i, UNSET_EEPROM_VAL);
     }
   }
+}
+
+
+/**************
+ * Display an alert
+ * @param bool reset - reset indexes and flags after displaying alert
+ *************/
+void displayAlert(bool reset)
+{
+  displayAlertReset = reset;
+  displayAlertFlag = true;
+  displayAlertTimer = millis();
 }
 
 
@@ -304,27 +317,36 @@ uint8_t getSavedBrightness()
  *****************************************************************************************/
 void changeBrightness()
 {
-  uint16_t changeDelay = 400;
-  static int diff = 10;
+  // Note: This must be at the top of the function.
+  //       Display alert, regardless of whether or not the pattern is complete
+  displayAlert(false);
+  
+  // We need a static variable that determines the direction of the brightness change
+  static int direction = 1;
+  
+  if (patternComplete) {
+    // Flash to alert user
+    fill_solid(leds, NUM_LEDS, 0);
+    FastLED.show();
+    delay(250);
+    
+    fill_solid(leds, NUM_LEDS, CRGB::Red);
+    FastLED.show();
+    delay(250);
+
+    return;
+  }
+  
+  uint16_t changeDelay = 100;
+  static int diff = 5;
 
   uint8_t minBrightness = 65;
   uint8_t maxBrightness = 185;
 
   EVERY_N_MILLISECONDS(changeDelay) {
-      if (brightness + diff >= maxBrightness) {
-        brightness = maxBrightness;
-        diff *= -1; // Reverse direction of brightness change
-      }
-      else if (brightness + diff <= minBrightness) {
-        brightness = minBrightness;
-        diff *= -1; // Reverse direction of brightness change
-      }
-      else {
-        brightness += diff;
-      }
-    
-    // Serial.print(brightness); Serial.print(",");
-    // Serial.println(gamma(brightness));
+    brightness += diff * direction;
+    brightness = brightness > maxBrightness ? maxBrightness : brightness;
+    brightness = brightness < minBrightness ? minBrightness : brightness;
 
     FastLED.setBrightness(gamma(brightness));
 
@@ -333,13 +355,13 @@ void changeBrightness()
     if (brightnessPercent < .1) {
       brightnessPercent = .1;  // Set minimum percent to 10%
     }
-    displayGauge(CRGB::Red, brightnessPercent);
-    displayAlert = true;
-    displayAlertTimer = millis();
 
-    // if at max or min, insert small delay to make it easier for user to stop
-    if (brightness == minBrightness || brightness == maxBrightness) {
-      delay(1000); // delay to make it easier to stop at max and min
+    displayGauge(CRGB::Red, brightnessPercent);
+
+    // If at max or min brightness, stop and change direction
+    if (brightness <= minBrightness || brightness >= maxBrightness) {
+      direction *= -1;
+      patternComplete = true;
     }
   }
 }
@@ -369,15 +391,25 @@ void fullAnimation(uint32_t color)
  ***********************************************************************************************/
 void displayGauge(uint32_t color, float percentFilled)
 {
-  int gaugeFilledLEDs = (int)round(percentFilled * (float)NUM_LEDS);
-  
-  for (int i = 0; i < gaugeFilledLEDs; i++) {
+  int numLEDsOnPerSide = (int)round((float)NUM_LEDS / 2 * percentFilled);
+  int low = numLEDsOnPerSide;
+  int high = NUM_LEDS - numLEDsOnPerSide;
+
+  // Set all LEDs to off
+  for (int i = 0; i < NUM_LEDS; i++) {
+    leds[i] = 0;
+  }
+
+  // Set low LEDs
+  for (int i = 0; i < numLEDsOnPerSide; i++) {
     leds[i] = color;
   }
-  for (int i = gaugeFilledLEDs; i < NUM_LEDS; i++) {
-    leds[i] = CRGB::Black;
+
+  // Set high LEDs
+  for (int i = NUM_LEDS - numLEDsOnPerSide - 1; i < NUM_LEDS; i++) {
+    leds[i] = color;
   }
-  
+
   FastLED.show();
 }
 
@@ -1327,8 +1359,11 @@ bool actionWait(uint16_t timeToWait, uint32_t gaugeColor)
     return true;
   }
   else {
-    displayAlert = true;
+    /*****
+    displayAlertFlag = true;
     displayAlertTimer = millis();
+    ******/
+    displayAlert(true);
     displayGauge(gaugeColor, (float)(millis() - sharedTimer) / (float)timeToWait);
   }
 
@@ -1499,6 +1534,7 @@ void checkBtnPress()
 
       // reset flag indicating that a button hold action has been performed
       btnHoldActionComplete = false;
+      patternComplete = false; // trying to fix the changeBrightness not changing direction
     }
     else {
       // Btn hold action
@@ -1563,14 +1599,18 @@ uint8_t gamma(uint8_t val)
 /********************************************************
  * MAIN LOOP
  ********************************************************/
-void loop() {
+void loop()
+{
   
   // Displaying an alert overrides showing a pattern
-  if (displayAlert) {
+  if (displayAlertFlag) {
     // Display alerts for 1 second
     if (millis() > displayAlertTimer + 1000) {
-      displayAlert = false;
-      resetIndexesFlags();  // Trigger a pattern restart for patterns that are unchanging
+      displayAlertFlag = false;
+      
+      if (displayAlertReset) {
+        resetIndexesFlags();  // Trigger a pattern restart for patterns that are unchanging
+      }
     }
   } else {
     showPattern();
