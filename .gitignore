@@ -1,3 +1,10 @@
 img/
 img_data/
 POV_Image.h
+scripts/__pycache__/*
+scripts/dist/*
+scripts/build/*
+scripts/*.exe
+scripts/*.spec
+*.jfif
+*.pdf

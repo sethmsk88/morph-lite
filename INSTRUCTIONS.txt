@@ -1,0 +1,31 @@
+1. Put your images in the "img" folder
+
+   Note that your images should be 18 pixels high and either 14, 18, or 36 pixels wide.
+   Also, you MUST have at least 1 image for each of those image widths. I know that sounds stupid, but that's just the way it has to be right now.
+
+2. Open the "scripts" folder
+
+3. Double-click "encode_image.exe"
+   A black box may briefly pop up and then go away. Your image data file in the main folder (img_data.h) should now be updated.
+
+4. Open the "morph-poi.ino" code file and upload the code to the poi as you normally would.
+
+   WARNING: You may get an error like the following in your Arduino IDE if you include too many images. If this happens, remove and image from the "img" folder and do Steps 2, 3, and 4 again.
+
+	Sketch uses 31176 bytes (101%) of program storage space. Maximum is 30720 bytes.
+	Global variables use 614 bytes (29%) of dynamic memory, leaving 1434 bytes for local variables. Maximum is 2048 bytes.
+	Sketch too big; see http://www.arduino.cc/en/Guide/Troubleshooting#size for tips on reducing it.
+	Error compiling for board Arduino Nano.
+
+
+Notes on image sizes:
+Let me know if you want to experiment with different image widths. I can easily and quickly send you an updated code file.
+You should have about 12500 bytes worth of space to play around with.
+If you want to estimate how many images you can load on there, you can do it like this.
+
+1 image that is 18 by 14 pixels takes  1 * 18 * 14 = 252 bytes of space
+
+2 images that are 18 by 18 pixels take  2 * 18 * 18 = 648 bytes of space
+
+3 images that are 18 by 18 pixels take 3 * 18 * 36 = 1944 bytes of space
+
