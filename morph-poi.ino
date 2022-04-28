@@ -28,7 +28,18 @@ void initEEPROM(bool force = false);
  * GLOBAL VARIABLES
  *********************************************************************************/
 // Version number should be incremented each time an update is pushed
-const uint16_t VERSION = 3;
+const uint16_t VERSION = 4;
+
+
+enum Mode {
+  MODE_PALETTE_SCROLL,
+  MODE_SOLID,
+  MODE_COLOR_SHIFT,
+  MODE_TRACER,
+  MODE_TWINKLE,
+  MODE_IMAGE,
+  MODE_COUNT
+};
 
 enum Pattern {
   PALETTE_SCROLL =         0,
@@ -62,6 +73,19 @@ const uint16_t BRIGHTNESS_SAVED_ADDR = 5;
 const uint16_t AUTOPLAY_INTERVAL_SAVED_ADDR = 6;  // This saved value requires 2 bytes
 const uint16_t VERSION_ADDR = 1022; // Last 2 bytes of EEPROM
 
+// Indexes for the COLORS array
+enum ColorIndex {
+  OrangeRed,
+  Red,
+  Magenta,
+  Indigo,
+  Blue,
+  Cyan,
+  Green,
+  Yellow,
+  White
+};
+
 const PROGMEM uint32_t COLORS[] = {
   CRGB::OrangeRed,  // 0
   CRGB::Red,        // 1
@@ -71,8 +95,7 @@ const PROGMEM uint32_t COLORS[] = {
   CRGB::Cyan,       // 5
   CRGB::Green,      // 6
   CRGB::Yellow,     // 7
-  CRGB::Orange,     // 8
-  CRGB::NavajoWhite // 9
+  CRGB::NavajoWhite // 8
 };
 
 const uint8_t POV_COLOR_SETS_2[][2] = {
@@ -370,6 +393,7 @@ void changeBrightness()
 /***************************************************************
  * Animation that slowly lights all LEDs, one after another
  ***************************************************************/
+/**** UNUSED
 void fullAnimation(uint32_t color)
 {
   for (uint8_t step=0; step < NUM_LEDS; step++) {
@@ -382,7 +406,8 @@ void fullAnimation(uint32_t color)
     FastLED.show();
     delay(25);
   }
-} 
+}
+******/
 
 
 /**********************************************************************************************
@@ -525,9 +550,15 @@ void showPattern()
     case Pattern::PALETTE_SCROLL:
       paletteScroll();
       break;
-    case Pattern::COLOR_WIPE:
-      colorWipe();
+    case Mode::MODE_SOLID:
+      solid();
       break;
+    case Mode::MODE_TRACER:
+      tracer();
+      break;
+    // case Pattern::COLOR_WIPE:
+    //   colorWipe();
+    //   break;
     case Pattern::FIRE_MID:
       fire(2);
       break;
@@ -543,9 +574,11 @@ void showPattern()
     case Pattern::CYLON:
       cylon();
       break;
+    /*
     case Pattern::STROBE_TRACER:
       strobeTracer();
       break;
+      */
     case Pattern::COLOR_SHIFT_TRACER:
       colorShiftTracer();
       break;
@@ -902,6 +935,70 @@ void breathe() {
   // Use a sine wave to vary the brightness
   iter8_0 = beatsin8(breatheBpm, 100, 255);
 }
+
+
+void solid()
+{
+  CRGB color = getProgmemColor(selectedColorIdx);
+  fill_solid(leds, NUM_LEDS, color);
+  FastLED.show();
+}
+
+
+void tracer()
+{
+  EVERY_N_MILLISECONDS(10) {
+    iter8_0++;  // Used to determine the current color
+  }
+  
+  CRGB color;
+
+  switch (selectedColorIdx) {
+    case 0:
+      color = iter8_0 % 2 == 0 ? getProgmemColor(ColorIndex::Red) : getProgmemColor(ColorIndex::Green);
+      break;
+    case 1:
+      color = iter8_0 % 2 == 0 ? getProgmemColor(ColorIndex::Red) : getProgmemColor(ColorIndex::Blue);
+      break;
+    case 2:
+      color = iter8_0 % 2 == 0 ? getProgmemColor(ColorIndex::Green) : getProgmemColor(ColorIndex::Blue);
+      break;
+    case 3:
+      color = iter8_0 % 2 == 0 ? getProgmemColor(ColorIndex::Red) : getProgmemColor(ColorIndex::Cyan);
+      break;
+    case 4:
+      color = iter8_0 % 2 == 0 ? getProgmemColor(ColorIndex::Indigo) : getProgmemColor(ColorIndex::OrangeRed);
+      break;
+    case 5:
+      color = iter8_0 % 2 == 0 ? getProgmemColor(ColorIndex::Cyan) : getProgmemColor(ColorIndex::Magenta);
+      break;
+  };
+
+  fill_solid(leds, NUM_LEDS, color);
+  FastLED.show();
+
+/*
+  // Collection for tracer colors
+  const uint8_t POV_COLOR_SETS_2[][2] = {
+    {1,6},  // Red / Green      10
+    {1,4},  // Red / Blue       11
+    {6,4},  // Green / Blue     12
+    {1,5},  // Red / Cyan       13
+    {3,8},  // Indigo(Purple) / Orange  14
+    {5,2}   // Cyan / Magenta   15
+  }; // combinations of color indexes for POV
+
+  CRGB color;
+  // selectedMode is global
+  // selectedColor is global
+
+  // Show the first color
+  color = getProgmemColor(selectedColorIdx);
+  fill_solid(leds, NUM_LEDS, color);
+*/
+  // Show the second color
+}
+
 
 
 /****************************************************************
