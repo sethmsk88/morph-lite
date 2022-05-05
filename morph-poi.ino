@@ -31,7 +31,7 @@ const uint16_t VERSION = 4;
 
 
 enum ModeName {
-  PALETTE_SCROLL,
+  COLOR_SHIFT,
   SOLID,
   TRACER,
   //COLOR_SHIFT,
@@ -179,8 +179,8 @@ void setup() {
 
 void setupModes()
 {
-  modes[0].modeName = ModeName::PALETTE_SCROLL;
-  modes[0].numColors = 1;
+  modes[0].modeName = ModeName::COLOR_SHIFT;
+  modes[0].numColors = 2;
   
   modes[1].modeName = ModeName::SOLID;
   modes[1].numColors = sizeof(COLORS) / sizeof(*COLORS);
@@ -320,7 +320,7 @@ uint8_t getSavedMode()
     return EEPROM.read(LAST_PATTERN_ADDR + PATTERN_OFFSET);
   }
   else {
-    return ModeName::PALETTE_SCROLL;
+    return ModeName::COLOR_SHIFT;
   }
   
 }
@@ -571,8 +571,8 @@ void delayPov(uint8_t numColorsInSet)
 void showPattern()
 {    
   switch (selectedModeIdx) {
-    case ModeName::PALETTE_SCROLL:
-      paletteScroll();
+    case ModeName::COLOR_SHIFT:
+      colorShift();
       break;
     case ModeName::SOLID:
       solid();
@@ -812,6 +812,23 @@ void showImage() {
   }
 
   FastLED.show();
+}
+
+
+void colorShift()
+{
+  switch (selectedColorIdx) {
+    case 0:
+      paletteScroll(0);
+      break;
+    case 1:
+      EVERY_N_MILLISECONDS(100) {
+        hueIndex++;
+        fill_solid(leds, NUM_LEDS, getColorFromPaletteByIndex(0, hueIndex));
+        FastLED.show();
+      }
+      break;
+  }
 }
 
 
@@ -1204,20 +1221,19 @@ void twinkle() {
 
 
 /**********************************************************
- * PATTERN FUNCTION
+ * -------- MODE --------
  * Scroll through a palette
  **********************************************************/
-void paletteScroll()
+void paletteScroll(uint8_t paletteIdx)
 {
-  uint8_t palettePos;
+  uint8_t paletteIter;
 
-  EVERY_N_MILLIS_I(thisTimer, 0) {  // Note: second param doesn't matter, because we immediately overwrite it with setPeriod()
-    thisTimer.setPeriod(speedDelay);
+  EVERY_N_MILLISECONDS(10) {
 
     for (uint8_t i = 0; i < NUM_LEDS; i++) {
-      palettePos = (float)i / (float)NUM_LEDS * (float)255;
-      palettePos += iter8_0; // scroll through palette
-      leds[i] = getColorFromPaletteByIndex(selectedColorIdx, palettePos);
+      paletteIter = (float)i / (float)NUM_LEDS * (float)255;
+      paletteIter += iter8_0; // scroll through palette
+      leds[i] = getColorFromPaletteByIndex(paletteIdx, paletteIter);
     }
 
     iter8_0++;
