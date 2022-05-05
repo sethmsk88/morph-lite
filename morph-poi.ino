@@ -832,7 +832,7 @@ void colorShift()
       paletteScroll(0);
       break;
     case 1:
-      EVERY_N_MILLISECONDS(100) {
+      EVERY_N_MILLISECONDS(20) {
         hueIndex++;
         fill_solid(leds, NUM_LEDS, getColorFromPaletteByIndex(0, hueIndex));
         FastLED.show();
