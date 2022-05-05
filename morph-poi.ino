@@ -12,7 +12,6 @@
 #define DATA_PIN 10
 #define BTN_PIN 9
 #define NUM_LEDS 36
-#define NUM_MODES 3
 // #define NUM_IMAGES 14  // UPDATE THIS NUMBER IF THE IMG DATA HEADER FILES CHANGE
 
 
@@ -35,10 +34,10 @@ enum ModeName {
   PALETTE_SCROLL,
   SOLID,
   TRACER,
-  COLOR_SHIFT,
-  TWINKLE,
-  IMAGE,
-  COUNT
+  //COLOR_SHIFT,
+  //TWINKLE,
+  //IMAGE,
+  NUM_MODES
 };
 
 typedef struct
@@ -46,6 +45,7 @@ typedef struct
   ModeName modeName;
   uint8_t numColors;
 } Mode;
+
 
 /*
 enum Pattern {
@@ -115,12 +115,13 @@ const uint8_t POV_COLOR_SETS_2[][2] = {
   {5,2}   // Cyan / Magenta   15
 }; // combinations of color indexes for POV
 
-Mode modes[NUM_MODES];
+Mode modes[ModeName::NUM_MODES];
 
 const uint8_t numColorShiftPalettes = 1;  //  the rainbow palette is included in this count
 uint8_t brightness;
 uint8_t selectedModeIdx;
 int selectedColorIdx = 0; // default color index
+bool loopColors = false;
 bool patternChanged = true;
 bool patternComplete = false; // used when a pattern should only show once
 bool offMode = false; // Whether or not the selected pattern index is the OFF pattern (i.e. -1)
@@ -221,7 +222,6 @@ void displayAlert(bool reset)
   displayAlertFlag = true;
   displayAlertTimer = millis();
 }
-
 
 /*****************************************
  * Start a global timer
@@ -641,7 +641,7 @@ bool isPOVCapable(int patternIdx)
 void nextMode()
 {
   // increment selected mode index, and wrap around
-  selectedModeIdx = (selectedModeIdx + 1) % NUM_MODES;
+  selectedModeIdx = (selectedModeIdx + 1) % ModeName::NUM_MODES;
   selectedColorIdx = 0;
 
   resetIndexesFlags();
@@ -649,16 +649,50 @@ void nextMode()
 }
 
 
-
-void nextColorInMode()
+/**
+ * @param userChange - bool - Whether or not the user manually changed the color
+ **/
+void nextColorInMode(bool userChange)
 {
   // Go to next color index
-  // If index is greater than the number of colors in the current mode, set
-  // color index to the first color index (i.e. 0)
-  selectedColorIdx = (selectedColorIdx + 1) % modes[selectedModeIdx].numColors;
+  selectedColorIdx = (selectedColorIdx + 1);
+
+  // if color index is the last color index in the mode
+  if (selectedColorIdx == modes[selectedModeIdx].numColors) {
+    // if the color index was changed by the user manually
+    if (userChange) {
+      // if loopColors mode is active
+      if (loopColors) {
+        // set loopColors mode to false(inactive)
+        loopColors = false;
+      }
+      else {
+        // set loopColors mode to true(active)
+        // display a short loop mode animation
+        loopColors = true;
+        loopingAnimation();
+      }
+    }
+    
+    // Set selected color index to first color
+    selectedColorIdx = 0;
+  }
 
   resetIndexesFlags();
   debug_selectedModeColor();
+}
+
+
+void loopingAnimation()
+{
+  for (uint8_t i=0; i < 8; i++) {
+    fill_solid(leds, NUM_LEDS, CRGB::Yellow);
+    FastLED.show();
+    delay(50);
+    fill_solid(leds, NUM_LEDS, 0);
+    FastLED.show();
+    delay(50);
+  }
 }
 
 
@@ -1339,7 +1373,7 @@ void btnAction(bool hold = false, bool dblClick = false, bool btnHoldActionCompl
   }
   else {
     // Click
-    nextColorInMode();
+    nextColorInMode(true);
   }
 
   delaySaveSettings(true);
@@ -1532,13 +1566,11 @@ uint8_t gamma(uint8_t val)
   return uint8_t(pow(double(val) / 255.0, 2.7) * 255.0 + 0.5);
 }
 
-
 /********************************************************
  * MAIN LOOP
  ********************************************************/
 void loop()
 {
-  
   // Displaying an alert overrides showing a pattern
   if (displayAlertFlag) {
     // Display alerts for 1 second
@@ -1554,6 +1586,13 @@ void loop()
   }
 
   checkBtnPress();
+
+  const uint8_t loopSeconds = 5;
+  EVERY_N_SECONDS(loopSeconds) {
+    if (loopColors) {
+      nextColorInMode(false);
+    }
+  }
 
   // Check for any delayed saves
   delaySaveSettings();
