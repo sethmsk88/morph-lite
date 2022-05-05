@@ -36,7 +36,7 @@ enum ModeName {
   TRACER,
   //COLOR_SHIFT,
   //TWINKLE,
-  //IMAGE,
+  IMAGE,
   NUM_MODES
 };
 
@@ -187,6 +187,9 @@ void setupModes()
 
   modes[2].modeName = ModeName::TRACER;
   modes[2].numColors = 6;
+
+  modes[3].modeName = ModeName::IMAGE;
+  modes[3].numColors = 6;
 }
 
 
@@ -580,6 +583,9 @@ void showPattern()
     case ModeName::TRACER:
       tracer();
       break;
+    case ModeName::IMAGE:
+      showImage();
+      break;
     /***********************
     case Pattern::COLOR_WIPE:
       colorWipe();
@@ -604,9 +610,6 @@ void showPattern()
       break;
     case Pattern::WARM_GLOW:
       warmGlow();
-      break;
-    case Pattern::IMAGE:
-      showImage();
       break;
     ********************/
   }
