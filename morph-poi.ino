@@ -657,28 +657,35 @@ void nextMode()
  **/
 void nextColorInMode(bool userChange)
 {
-  // Go to next color index
-  selectedColorIdx = (selectedColorIdx + 1);
+  // if the color index was changed by the user manually
+  if (userChange) {
+    // if color index is the last color index in the mode
+    if (selectedColorIdx + 1 == modes[selectedModeIdx].numColors) {
+      // set loopColors mode to true(active)
+      // display a short loop mode animation
+      loopColors = true;
+      //Serial.println(F("Looping ON"));
+      loopingAnimation();
 
-  // if color index is the last color index in the mode
-  if (selectedColorIdx == modes[selectedModeIdx].numColors) {
-    // if the color index was changed by the user manually
-    if (userChange) {
-      // if loopColors mode is active
-      if (loopColors) {
-        // set loopColors mode to false(inactive)
-        loopColors = false;
-      }
-      else {
-        // set loopColors mode to true(active)
-        // display a short loop mode animation
-        loopColors = true;
-        loopingAnimation();
-      }
+      // Set selected color index to first color
+      selectedColorIdx = 0;
     }
-    
-    // Set selected color index to first color
-    selectedColorIdx = 0;
+    else if (loopColors) {
+      // set loopColors mode to false(inactive)
+      loopColors = false;
+      //Serial.println(F("Looping OFF"));
+
+      // Set selected color index to first color
+      selectedColorIdx = 0;
+    }
+    else {
+      // Go to next color index
+      selectedColorIdx++;
+    }
+  }
+  else {
+    // Go to next color index, excluding the loop mode index (i.e. the last index)
+    selectedColorIdx = (selectedColorIdx + 1) % modes[selectedModeIdx].numColors;
   }
 
   resetIndexesFlags();
