@@ -701,14 +701,22 @@ void nextColorInMode(bool userChange)
 
 void loopingAnimation()
 {
+  fill_solid(leds, NUM_LEDS, 0);
+  FastLED.show();
+  delay(200);
+
   for (uint8_t i=0; i < 8; i++) {
     fill_solid(leds, NUM_LEDS, CRGB::Yellow);
     FastLED.show();
-    delay(50);
+    delay(25);
     fill_solid(leds, NUM_LEDS, 0);
     FastLED.show();
-    delay(50);
+    delay(100);
   }
+
+  fill_solid(leds, NUM_LEDS, 0);
+  FastLED.show();
+  delay(500);
 }
 
 
@@ -1556,7 +1564,7 @@ void loop()
 
   checkBtnPress();
 
-  const uint8_t loopSeconds = 5;
+  const uint8_t loopSeconds = 7;
   EVERY_N_SECONDS(loopSeconds) {
     if (loopColors) {
       nextColorInMode(false);
