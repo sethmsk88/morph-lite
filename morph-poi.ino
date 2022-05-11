@@ -35,7 +35,7 @@ enum ModeName {
   SOLID,
   TRACER,
   //COLOR_SHIFT,
-  //TWINKLE,
+  TWINKLE,
   IMAGE,
   NUM_MODES
 };
@@ -179,17 +179,20 @@ void setup() {
 
 void setupModes()
 {
-  modes[0].modeName = ModeName::COLOR_SHIFT;
-  modes[0].numColors = 2;
-  
-  modes[1].modeName = ModeName::SOLID;
-  modes[1].numColors = sizeof(COLORS) / sizeof(*COLORS);
+  modes[ModeName::COLOR_SHIFT].modeName = ModeName::COLOR_SHIFT;
+  modes[ModeName::COLOR_SHIFT].numColors = 2;
 
-  modes[2].modeName = ModeName::TRACER;
-  modes[2].numColors = 6;
+  modes[ModeName::SOLID].modeName = ModeName::SOLID;
+  modes[ModeName::SOLID].numColors = sizeof(COLORS) / sizeof(*COLORS);
 
-  modes[3].modeName = ModeName::IMAGE;
-  modes[3].numColors = 6;
+  modes[ModeName::TRACER].modeName = ModeName::TRACER;
+  modes[ModeName::TRACER].numColors = 6;
+
+  modes[ModeName::IMAGE].modeName = ModeName::IMAGE;
+  modes[ModeName::IMAGE].numColors = 6;
+
+  modes[ModeName::TWINKLE].modeName = ModeName::TWINKLE;
+  modes[ModeName::TWINKLE].numColors = sizeof(COLORS) / sizeof(*COLORS);
 }
 
 
@@ -585,6 +588,9 @@ void showPattern()
       break;
     case ModeName::IMAGE:
       showImage();
+      break;
+    case ModeName::TWINKLE:
+      twinkle();
       break;
     /***********************
     case Pattern::COLOR_WIPE:
@@ -1046,39 +1052,32 @@ void solid()
 
 
 void tracer()
-{
-  bool flash = false;
-  
+{ 
   EVERY_N_MILLISECONDS(10) {
     iter8_0++;  // Used to cycle through the color components of each tracer color
   }
   
   CRGB color;
 
-  if (flash) {
-    color = CRGB::White;
-  }
-  else {
-    switch (selectedColorIdx) {
-      case 0:
-        color = iter8_0 % 2 == 0 ? getProgmemColor(ColorIndex::Red) : getProgmemColor(ColorIndex::Green);
-        break;
-      case 1:
-        color = iter8_0 % 2 == 0 ? getProgmemColor(ColorIndex::Red) : getProgmemColor(ColorIndex::Blue);
-        break;
-      case 2:
-        color = iter8_0 % 2 == 0 ? getProgmemColor(ColorIndex::Green) : getProgmemColor(ColorIndex::Blue);
-        break;
-      case 3:
-        color = iter8_0 % 2 == 0 ? getProgmemColor(ColorIndex::Red) : getProgmemColor(ColorIndex::Cyan);
-        break;
-      case 4:
-        color = iter8_0 % 2 == 0 ? getProgmemColor(ColorIndex::Indigo) : getProgmemColor(ColorIndex::OrangeRed);
-        break;
-      case 5:
-        color = iter8_0 % 2 == 0 ? getProgmemColor(ColorIndex::Cyan) : getProgmemColor(ColorIndex::Magenta);
-        break;
-    }
+  switch (selectedColorIdx) {
+    case 0:
+      color = iter8_0 % 2 == 0 ? getProgmemColor(ColorIndex::Red) : getProgmemColor(ColorIndex::Green);
+      break;
+    case 1:
+      color = iter8_0 % 2 == 0 ? getProgmemColor(ColorIndex::Red) : getProgmemColor(ColorIndex::Blue);
+      break;
+    case 2:
+      color = iter8_0 % 2 == 0 ? getProgmemColor(ColorIndex::Green) : getProgmemColor(ColorIndex::Blue);
+      break;
+    case 3:
+      color = iter8_0 % 2 == 0 ? getProgmemColor(ColorIndex::Red) : getProgmemColor(ColorIndex::Cyan);
+      break;
+    case 4:
+      color = iter8_0 % 2 == 0 ? getProgmemColor(ColorIndex::Indigo) : getProgmemColor(ColorIndex::OrangeRed);
+      break;
+    case 5:
+      color = iter8_0 % 2 == 0 ? getProgmemColor(ColorIndex::Cyan) : getProgmemColor(ColorIndex::Magenta);
+      break;
   }
 
   fill_solid(leds, NUM_LEDS, color);
@@ -1156,78 +1155,22 @@ void chase(uint8_t groupSize) {
  * PATTERN FUNCTION
  * Twinkle Animation
  **********************************************************/
-/*****************
 void twinkle() {
-  uint8_t numColorsInSet = getNumColorsInSet(selectedColorIdx);
-  CRGB color;
-  // group the lights into groups of 15
-  int groupSize = 15;
-  int pixel_i = 0;
-  int group_i = 0;
-  int rand_i_0, rand_i_1, rand_i_2;
-
-  for (uint8_t color_i = 0; color_i < numColorsInSet; color_i++) {
-    if (numColorsInSet == 3) {
-      // TODO: Redo the way tracer colors get their colors, so this hack can be removed
-      // Hack: Overriding the 3-color tracer colors to get Lime green instead of Green
-      switch (color_i) {
-        case 0:
-          color = CRGB::Red;
-          break;
-        case 1:
-          color = CRGB::Lime;
-          break;
-        case 2:
-          color = CRGB::Blue;
-          break;
-      }
-    } else if (numColorsInSet == 2) {
-      color = getProgmemColor( POV_COLOR_SETS_2[getPovColorIdx(selectedColorIdx, numColorsInSet)][color_i] );
-    } else {
-      if (isColorShiftIdx(selectedColorIdx)) {
-        color = getColorFromPaletteByIndex(getColorShiftIdx(selectedColorIdx), hueIndex);
-        EVERY_N_MILLISECONDS(colorShiftDelay) { hueIndex++; }
-      } else {
-        color = getProgmemColor(selectedColorIdx);
-      }
+  CRGB color = getProgmemColor(selectedColorIdx);
+  uint8_t chance = 5; // 10%
+  
+  // Random chance that an LED will be lit
+  for (uint8_t i=0; i < NUM_LEDS; i++) {
+    if (random8(100) < chance) {
+      leds[i] = color;
     }
-
-    // Only calculate the random LED positions for the first color in a POV set
-    if (color_i == 0) {
-      // Light 3 random pixels out of every group of 15
-      while (pixel_i < NUM_LEDS) {
-        // Get the indexes of the randomly chosen pixels in the group
-        if (pixel_i % groupSize == 0) {
-          rand_i_0 = random(pixel_i, pixel_i + groupSize);
-          rand_i_1 = random(pixel_i, pixel_i + groupSize);
-          rand_i_2 = random(pixel_i, pixel_i + groupSize);
-          
-          group_i++;
-        }
-
-        if (pixel_i == rand_i_0 || pixel_i == rand_i_1 || pixel_i == rand_i_2) {
-          leds[pixel_i] = color;
-        } else {
-          leds[pixel_i] = CRGB::Black; // OFF
-        }
-        pixel_i++;
-      }
-    }
-    // Else, if showing another color in a POV set, use the same lit LEDs as the previous iteration
     else {
-      for (uint8_t i = 0; i < NUM_LEDS; i++) {
-        if (leds[i] != CRGB(0,0,0)) {
-          leds[i] = color;
-        }
-      }
+      leds[i] = 0;
     }
-    
-    FastLED.show();
-    delayPov(numColorsInSet); // Inserts delay if selected color set is POV
   }
-  delay(speedDelay);
+
+  FastLED.show();
 }
-***********************/
 
 
 /**********************************************************
