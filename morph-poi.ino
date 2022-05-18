@@ -186,7 +186,7 @@ void setupModes()
   modes[ModeName::SOLID].numColors = sizeof(COLORS) / sizeof(*COLORS);
 
   modes[ModeName::TRACER].modeName = ModeName::TRACER;
-  modes[ModeName::TRACER].numColors = 6;
+  modes[ModeName::TRACER].numColors = 7;
 
   modes[ModeName::IMAGE].modeName = ModeName::IMAGE;
   modes[ModeName::IMAGE].numColors = 6;
@@ -865,11 +865,11 @@ void colorShiftTracer() {
   uint8_t color2Cycles = 4;
 
   if (pat_i_0 < color1Cycles) {
-    fill_solid(leds, NUM_LEDS, getColorFromPaletteByIndex(selectedColorIdx, hueIndex));
+    fill_solid(leds, NUM_LEDS, getColorFromPaletteByIndex(0, hueIndex));
   }
   else if (pat_i_0 < color1Cycles + color2Cycles) {
     // Color 2 is at the opposite point on the palette from Color 1, so we add 127 to the hueIndex
-    fill_solid(leds, NUM_LEDS, getColorFromPaletteByIndex(selectedColorIdx, hueIndex + 127));
+    fill_solid(leds, NUM_LEDS, getColorFromPaletteByIndex(0, hueIndex + 127));
   }
 
   pat_i_0 = addmod8(pat_i_0, 1, (color1Cycles + color2Cycles));
@@ -1086,9 +1086,14 @@ void tracer()
     case 5:
       color = iter8_0 % 2 == 0 ? getProgmemColor(ColorIndex::Cyan) : getProgmemColor(ColorIndex::Magenta);
       break;
+    case 6:
+      colorShiftTracer();
+      return;
+      break;
   }
 
   fill_solid(leds, NUM_LEDS, color);
+  
   FastLED.show();
 }
 
