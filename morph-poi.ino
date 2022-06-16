@@ -33,10 +33,14 @@ const uint16_t VERSION = 4;
 enum ModeName {
   COLOR_SHIFT,
   SOLID,
+  STROBE,
   TRACER,
   //COLOR_SHIFT,
   TWINKLE,
+  FIRE,
   IMAGE,
+  SPLIT,
+  TEST,
   NUM_MODES
 };
 
@@ -129,6 +133,7 @@ int pat_i_0 = 0; // an index to track progress of a pattern
 int pat_i_1 = 0; // another index to track progress of a pattern
 int pat_i_2 = 0; // another index to track progress of a pattern
 uint8_t iter8_0 = 0;  // 8-bit iterator for 0-255 with wraparound
+int step = 1; // Global variable used by modes
 uint32_t sharedTimer = 0;
 uint8_t speedDelay = 10; // Delay for animations (DEFAULT is 10 ms)
 bool patternReverse = false;
@@ -185,6 +190,9 @@ void setupModes()
   modes[ModeName::SOLID].modeName = ModeName::SOLID;
   modes[ModeName::SOLID].numColors = sizeof(COLORS) / sizeof(*COLORS);
 
+  modes[ModeName::STROBE].modeName = ModeName::STROBE;
+  modes[ModeName::STROBE].numColors = sizeof(COLORS) / sizeof(*COLORS);
+
   modes[ModeName::TRACER].modeName = ModeName::TRACER;
   modes[ModeName::TRACER].numColors = 7;
 
@@ -193,6 +201,15 @@ void setupModes()
 
   modes[ModeName::TWINKLE].modeName = ModeName::TWINKLE;
   modes[ModeName::TWINKLE].numColors = sizeof(COLORS) / sizeof(*COLORS);
+
+  modes[ModeName::FIRE].modeName = ModeName::FIRE;
+  modes[ModeName::FIRE].numColors = 3;
+
+  modes[ModeName::SPLIT].modeName = ModeName::SPLIT;
+  modes[ModeName::SPLIT].numColors = 1;
+
+  modes[ModeName::TEST].modeName = ModeName::TEST;
+  modes[ModeName::TEST].numColors = 1;
 }
 
 
@@ -227,15 +244,6 @@ void displayAlert(bool reset)
   displayAlertReset = reset;
   displayAlertFlag = true;
   displayAlertTimer = millis();
-}
-
-/*****************************************
- * Start a global timer
- *****************************************/
-uint32_t timeElapsed;
-void startTimer()
-{
-  timeElapsed = micros();
 }
 
 
@@ -469,108 +477,6 @@ void displayGauge(uint32_t color, float percentFilled)
 }
 
 
-/******************************************************
- * Returns the number of colors in the COLORS array
- ******************************************************/
-uint8_t getNumColors()
-{
-  return sizeof(COLORS) / sizeof(*COLORS);
-}
-
-
-/***********************************************************************
- * Returns the number of POV2 color sets in the POV_COLOR_SETS_2 array
- ***********************************************************************/
-uint8_t getNumPov2Sets()
-{
-  return sizeof(POV_COLOR_SETS_2) / sizeof(*POV_COLOR_SETS_2);
-}
-
-
-/******************************************
- * Returns the total number of color sets
- ******************************************/
-uint8_t getNumColorSets()
-{
-  const byte numPov3Sets = 1;
-  return getNumColors() + getNumPov2Sets() + numPov3Sets + numColorShiftPalettes;
-}
-
-
-/*******************************************************************
- * Return true if given color index is the index of a color shift
- * palette; otherwise, return false
- *******************************************************************/
-bool isColorShiftIdx(int colorIdx)
-{
-  // This places the colorshift indexes right after the base color indexes
-  return ((colorIdx >= getNumColors()) && (colorIdx < getNumColors() + numColorShiftPalettes)) ? true : false;
-}
-
-
-/********************************************************
- * Get the number of colors in the selected color set
- * NOTE: if more than 1 color, it is a POV color set
- ********************************************************/
-uint8_t getNumColorsInSet(uint8_t colorIdx)
-{
-  uint8_t numColors = getNumColors();
-  uint8_t numPov2Sets = getNumPov2Sets();
-  uint8_t numPov3Sets = 1;
-
-  if (isColorShiftIdx(colorIdx)) {
-    return 1; // Color shift palettes
-  } else if (colorIdx >= numColors + numColorShiftPalettes + numPov2Sets) {
-    return 3;
-  } else if (colorIdx >= numColors + numColorShiftPalettes) {
-    return 2;
-  } else {
-    return 1;
-  }
-}
-
-
-/*************************************************************************
- * Get the index of a selected POV color within its own color set array
- *************************************************************************/
-uint8_t getPovColorIdx(uint8_t colorIdx, uint8_t numColorsInSet)
-{
-  uint8_t numColors = getNumColors();
-  uint8_t numPov2Sets = getNumPov2Sets();
-
-  if (numColorsInSet == 3) {
-    return colorIdx - numPov2Sets - numColors - numColorShiftPalettes;
-  } else if (numColorsInSet == 2) {
-    return colorIdx - numColors - numColorShiftPalettes;
-  } else {
-    return 0; // Error case
-  }
-}
-
-
-/****************************************************************************
- * Get the index of the selected color shift palette within its own array
- * Color shift palettes come right after the base colors in the color order
- ****************************************************************************/
-uint8_t getColorShiftIdx(uint8_t colorIdx)
-{
-  return colorIdx - getNumColors();
-}
-
-
-/****************************************************
- * Delay to be inserted between colors in POV sets
- ****************************************************/
-void delayPov(uint8_t numColorsInSet)
-{
-  if (numColorsInSet == 2) {
-    delay(10);
-  } else if (numColorsInSet == 3) {
-    delay(5);
-  }
-}
-
-
 /*************************************************
  * Show the pattern that is currently selected
  *************************************************/
@@ -592,6 +498,19 @@ void showPattern()
     case ModeName::TWINKLE:
       twinkle();
       break;
+    case ModeName::FIRE:
+      fire();
+      break;
+    case ModeName::SPLIT:
+      split();
+      break;
+    case ModeName::TEST:
+      testMode();
+      break;
+    case ModeName::STROBE:
+      strobe();
+      // strobeTracer();
+      break;
     /***********************
     case Pattern::COLOR_WIPE:
       colorWipe();
@@ -608,9 +527,6 @@ void showPattern()
     case Pattern::CYLON:
       cylon();
       break;
-    case Pattern::STROBE_TRACER:
-      strobeTracer();
-      break;
     case Pattern::COLOR_SHIFT_TRACER:
       colorShiftTracer();
       break;
@@ -620,28 +536,6 @@ void showPattern()
     ********************/
   }
 }
-
-
-/***************************************************************************************************
- * Check to see if a pattern is capable of using POV color sets
- * @param int patternIdx - the index of a pattern, as identified in the showPattern() function
- * @return bool
- ***************************************************************************************************/ 
-// TODO: Rename this function something more appropriate, like canChangeColors()
-/***********
-bool isPOVCapable(int patternIdx)
-{
-  // This switch statement contains cases for all pattern indexes that are NOT POV capable
-  switch (patternIdx) {
-    case Pattern::COLOR_WIPE:
-    case Pattern::CHASE:
-    case Pattern::TWINKLE:
-      return true;
-      break;
-  }
-  return false;
-}
-***********/
 
 
 /******************************************************************************************
@@ -670,7 +564,6 @@ void nextColorInMode(bool userChange)
       // set loopColors mode to true(active)
       // display a short loop mode animation
       loopColors = true;
-      //Serial.println(F("Looping ON"));
       loopingAnimation();
 
       // Set selected color index to first color
@@ -679,7 +572,6 @@ void nextColorInMode(bool userChange)
     else if (loopColors) {
       // set loopColors mode to false(inactive)
       loopColors = false;
-      //Serial.println(F("Looping OFF"));
 
       // Set selected color index to first color
       selectedColorIdx = 0;
@@ -720,63 +612,29 @@ void loopingAnimation()
 }
 
 
-/******************************************************************************************
- * Go to next color in mode
- ******************************************************************************************/ 
-/********************
-void nextColor()
-{
-  uint8_t numColorsInMode = 0;
-
-  // Define the number of colors in each mode
-  switch (selectedPatternIdx) {
-    case Pattern::COLOR_WIPE:
-    case Pattern::TWINKLE:
-    case Pattern::CHASE:
-      numColorsInMode = getNumColorSets();
-      break;
-    
-    case Pattern::PALETTE_SCROLL:
-    case Pattern::CYLON:
-    case Pattern::STROBE_TRACER:
-    case Pattern::COLOR_SHIFT_TRACER:
-      numColorsInMode = numColorShiftPalettes;
-      break;
-    
-    case Pattern::FIRE_MID:
-    case Pattern::WARM_GLOW:
-      numColorsInMode = 1;
-      break;
-
-    case Pattern::IMAGE:
-      numColorsInMode = NUM_IMAGES;
-      break;
-    
-    case Pattern::BREATHE:
-      numColorsInMode = 8; // Colors are hardcoded into the breathe() function
-      break;
-  };
-
-  selectedColorIdx = (selectedColorIdx + 1) % numColorsInMode;
-
-  resetIndexesFlags();
-  debug_selectedModeColor();
-}
-
-******************/
 
 
-/*****************************************************************************************************
- **********************************                                 **********************************
- ***************************               Patterns / Modes                ***************************
- **********************************                                 **********************************
- *****************************************************************************************************/
+/********************************************************************************************
+ ********************************************************************************************
+ ********************************************************************************************
+ ********************************************************************************************
+ ********************************************************************************************
+ ********************************************************************************************
+ **********                              Modes                                     **********
+ ********************************************************************************************
+ ********************************************************************************************
+ ********************************************************************************************
+ ********************************************************************************************
+ ********************************************************************************************
+ ********************************************************************************************/
 
 
-/*********************************************************
- * PATTERN FUNCTION
+
+
+/******************************************************************************
+ * Mode: Color Shift
  * Show an image one column at a time
- *********************************************************/
+ ******************************************************************************/
 void showImage() {
   uint8_t imgHeight = NUM_LEDS / 2;
   uint32_t pixelColor;
@@ -839,6 +697,9 @@ void showImage() {
 }
 
 
+/******************************************************************************
+ * Mode: Color Shift
+ ******************************************************************************/ 
 void colorShift()
 {
   switch (selectedColorIdx) {
@@ -856,10 +717,10 @@ void colorShift()
 }
 
 
-/*********************************************************
- * PATTERN FUNCTION
+/******************************************************************************
+ * Mode: Color Shift Tracer
  * 2-color tracer rotating around the color palettes
- *********************************************************/
+ ******************************************************************************/
 void colorShiftTracer() {
   uint8_t color1Cycles = 4;
   uint8_t color2Cycles = 4;
@@ -883,10 +744,10 @@ void colorShiftTracer() {
 }
 
 
-/*********************************************************
- * MODE FUNCTION
+/******************************************************************************
+ * Mode: Strobe Tracer
  * Strobe Tracer Mode
- *********************************************************/
+ ******************************************************************************/
 void strobeTracer() {  
   uint8_t color1Cycles = 16;
   uint8_t color2Cycles = 6;
@@ -917,140 +778,83 @@ void strobeTracer() {
 }
 
 
-/*********************************************************
- * PATTERN FUNCTION
- * Cylon
- *********************************************************/
-void cylon() {  
-  leds[pat_i_0] = getColorFromPaletteByIndex(selectedColorIdx, hueIndex++);
-  FastLED.show();
-  fadeAll();
-
-  // Use global pattern variable for pattern direction
-  int direction = pat_i_1;  // Forward = 0, Backward = 1
-
-  // Update pattern index, and change direction when end of LEDs is reached
-  if (direction == 0) {
-    if (pat_i_0 < NUM_LEDS-1) {
-      pat_i_0++;
-    } else {
-      direction = 1;
-    }
-  } else {
-    if (pat_i_0 > 0) {
-      pat_i_0--;
-    } else {
-      direction = 0;
-    }
-  }
-
-  pat_i_1 = direction;  // Update global pattern variable
-
-  delay(speedDelay);
-}
-
-
-/*********************************************************
- * PATTERN FUNCTION
- *********************************************************/
-void warmGlow() {
-  byte ledRange = NUM_LEDS / 2;
-  byte heatMap[ledRange];
+void strobe()
+{
   CRGB color;
-  float hot = 130;  // Light orange
-  float cold = 98; // Dark orange
+  uint8_t totalCycles = 10;
+  uint8_t c1Cycles = 5; // Show color 1 for 5 cycles
 
-  byte bpm = 15;
-  byte tempMod = beatsin8(bpm, 0, 18);
-
-  hot += (float)tempMod;
-  cold += (float)tempMod;
-
-  // Load the heat map array
-  // Low = hottest, High = coldest
-  for (int i=0; i < ledRange; i++) {
-    heatMap[i] = hot - (hot - cold) * ((float)i / ((float)ledRange));
-
+  
+  if (iter8_0 < c1Cycles) {
+    color = getProgmemColor(selectedColorIdx);
+  }
+  else {
+    color = 0;
   }
 
-  for (int i = 0; i < ledRange; i++) {
-    color = HeatColor(heatMap[ledRange - 1 - i]);
-    leds[i] = color;
-    color = HeatColor(heatMap[i]);
-    leds[i + ledRange] = color;
-  }
-
+  fill_solid(leds, NUM_LEDS, color);
   FastLED.show();
-  delay(speedDelay);
+
+  iter8_0++;
+  iter8_0 %= totalCycles;
+}
+
+// Swing back and forth across the heat gradient
+// This is too strobey due to the bright yellows and whites
+void heatGradient_NOTGOOD()
+{
+  uint8_t minHeat = 20;
+  uint8_t maxHeat = 110;
+
+  color = HeatColor(iter8_0);
+  fill_solid(leds, NUM_LEDS, color);
+  FastLED.show();
+  
+  if (iter8_0 == maxHeat) {
+    step = -1;
+  }
+  else if (iter8_0 == 0) {
+    step = 1;
+  }
+  iter8_0 += step;
 }
 
 
-/*********************************************************
- * PATTERN FUNCTION
- * Solid color fade in and out
- ********************************************************/
-void breathe() {
-
-  uint8_t colorHue;
+// These are fire colors
+void fire()
+{
+  CRGB color;
+  uint8_t totalCycles, colorCycles;
 
   switch (selectedColorIdx) {
     case 0:
-      colorHue = 0;
+      totalCycles = 9;
+      colorCycles = 3;
       break;
-    case 1:
-      colorHue = 32;
-      break;
-    case 2:
-      colorHue = 64;
-      break;
-    case 3:
-      colorHue = 96;
-      break;
-    case 4:
-      colorHue = 128;
-      break;
-    case 5:
-      colorHue = 160;
-      break;
-    case 6:
-      colorHue = 192;
-      break;
-    case 7:
-      colorHue = 224;
-      break;
-  };
+  }
+  
 
-  // Set all LEDs to the color
-  fill_solid(leds, NUM_LEDS, CHSV(colorHue, 255, iter8_0));
-  FastLED.show();
-
-  // Breathe BPM speed is based on the animation speed intervals
-  // defined in the changeAnimationSpeed function
-  uint8_t breatheBpm;
-  if (speedDelay < 3) {
-    breatheBpm = 180;
+  if (iter8_0 < colorCycles) {
+    color = getProgmemColor(ColorIndex::Yellow);
   }
-  else if (speedDelay < 6) {
-    breatheBpm = 150;
-  }
-  else if (speedDelay < 15) {
-    breatheBpm = 120;
-  }
-  else if (speedDelay < 30) {
-    breatheBpm = 90;
-  }
-  else if (speedDelay < 45) {
-    breatheBpm = 60;
+  else if (iter8_0 < colorCycles * 2) {
+    color = getProgmemColor(ColorIndex::OrangeRed);
   }
   else {
-    breatheBpm = 30;
+    color = getProgmemColor(ColorIndex::Red);
   }
 
-  // Use a sine wave to vary the brightness
-  iter8_0 = beatsin8(breatheBpm, 100, 255);
+  fill_solid(leds, NUM_LEDS, color);
+  FastLED.show();
+
+  iter8_0++;
+  iter8_0 %= totalCycles;
 }
 
 
+/******************************************************************************
+ * Mode: Solid Color
+ ******************************************************************************/
 void solid()
 {
   CRGB color = getProgmemColor(selectedColorIdx);
@@ -1059,6 +863,118 @@ void solid()
 }
 
 
+
+void split_0()
+{
+  EVERY_N_MILLISECONDS(2000) {
+    iter8_0++;
+  }
+
+  CRGB color1 = getProgmemColor(iter8_0 % 2);
+  CRGB color2 = getProgmemColor((iter8_0 + 1) % 2);
+
+  for (uint8_t i = 0; i < NUM_LEDS; i++) {
+    leds[i] = i < NUM_LEDS / 2 ? color1 : color2;
+  }
+
+  FastLED.show();
+}
+
+void rotate()
+{
+  EVERY_N_MILLISECONDS(2000) {
+    iter8_0++;
+  }
+
+  uint8_t rot = 4;  // We can rotate around the center of the poi by changing this value
+
+  CRGB color1 = getProgmemColor(iter8_0 % 2);
+  CRGB color2 = getProgmemColor((iter8_0 + 1) % 2);
+
+  uint8_t quarter = NUM_LEDS / 4;
+  // 36 / 4 = 9
+  // 36 - 9 = 27
+  // 10
+  for (uint8_t i = 0; i < NUM_LEDS; i++) {
+    // Middle range
+    if (i >= (quarter - rot) && i < NUM_LEDS - (quarter + rot)) {
+      leds[i] = color1;
+    }
+    else {
+      leds[i] = color2;
+    }
+  }
+
+  FastLED.show();
+}
+
+void split()
+{
+  EVERY_N_MILLISECONDS(500) {
+    iter8_0++;
+  }
+
+  CRGB color1 = getProgmemColor(iter8_0 % 2);
+  CRGB color2 = getProgmemColor((iter8_0 + 1) % 2);
+
+  uint8_t quarter = NUM_LEDS / 4;
+  uint8_t centerShift = 2; // shifting by 2 to center on poi
+  uint8_t quarter2Low = quarter - centerShift;
+  uint8_t quarter4Low = (NUM_LEDS - 1) - quarter + centerShift;
+  
+  for (uint8_t i = 0; i < NUM_LEDS; i++) {
+    // Middle range
+    if (i >= quarter2Low && i < quarter4Low) {
+      leds[i] = color1;
+    }
+    else {
+      leds[i] = color2;
+    }
+  }
+
+  FastLED.show();
+}
+
+
+void testMode()
+{
+  // Show color1 for x number of cycles
+  // Show black for y number of cycles
+  // Show color2 for z number of cycles
+  // Show black for y number of cycles
+  CRGB color;
+  uint8_t color1Cycles = 5;
+  uint8_t color2Cycles = 2;
+  uint8_t color3Cycles = 5;
+
+  float color1Percent = .2;
+  float color2Percent = .8;
+
+  if (iter8_0 < color1Percent * 255) {
+    color = getProgmemColor(ColorIndex::Red);
+  }
+  else if (iter8_0 < (color1Percent + color2Percent) * 255) {
+    color = getProgmemColor(ColorIndex::Green);
+  }
+
+  
+
+  fill_solid(leds, NUM_LEDS, color);
+  iter8_0++;
+
+  // EVERY_N_MILLISECONDS(500) {
+  //   fill_noise8(leds, NUM_LEDS, 1, 0, 1, 1, iter8_0, 40, millis());
+  //   iter8_0++;
+  // }
+
+  
+  FastLED.show();
+}
+
+
+/******************************************************************************
+ * Mode: Tracer
+ ******************************************************************************/ 
 void tracer()
 { 
   EVERY_N_MILLISECONDS(10) {
@@ -1165,7 +1081,7 @@ void chase(uint8_t groupSize) {
 
 
 /**********************************************************
- * PATTERN FUNCTION
+ * Mode: Twinkle
  * Twinkle Animation
  **********************************************************/
 void twinkle() {
@@ -1187,7 +1103,7 @@ void twinkle() {
 
 
 /**********************************************************
- * -------- MODE --------
+ * Mode: Palette Scroll
  * Scroll through a palette
  **********************************************************/
 void paletteScroll(uint8_t paletteIdx)
@@ -1210,7 +1126,7 @@ void paletteScroll(uint8_t paletteIdx)
 
 
 /**********************************************************
- * PATTERN FUNCTION
+ * Mode: Twinkle Palette
  * Randomly light 1 LED at a time, and fade it to black
  **********************************************************/
 void twinklePalette()
@@ -1228,9 +1144,23 @@ void twinklePalette()
     FastLED.show();
 }
 
+
+
+
 /********************************************************************************************
- * END PATTERNS
+ ********************************************************************************************
+ ********************************************************************************************
+ ********************************************************************************************
+ ********************************************************************************************
+ ********************************************************************************************
+ **********                              END Modes                                 **********
+ ********************************************************************************************
+ ********************************************************************************************
+ ********************************************************************************************
+ ********************************************************************************************
+ ********************************************************************************************
  ********************************************************************************************/
+
 
 
 
@@ -1274,6 +1204,7 @@ void resetIndexesFlags()
   pat_i_0 = 0;
   pat_i_1 = 0;
   pat_i_2 = 0;
+  iter8_0 = 0;
   patternChanged = true;
   patternComplete = false;
   patternReverse = false;

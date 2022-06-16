@@ -1,0 +1,8 @@
+{
+    "configuration": "cpu=atmega328old",
+    "board": "arduino:avr:nano",
+    "port": "COM4",
+    "programmer": "arduino:arduinoisp",
+    "sketch": "morph-poi.ino",
+    "output": "../build"
+}
