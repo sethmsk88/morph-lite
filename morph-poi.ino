@@ -30,6 +30,10 @@ void initEEPROM(bool force = false);
 const uint16_t VERSION = 4;
 
 
+/**
+ * Name of Modes
+ * Note: This is also the order of the modes
+ */
 enum ModeName {
   COLOR_SHIFT,
   SOLID,
@@ -557,6 +561,10 @@ void nextMode()
  **/
 void nextColorInMode(bool userChange)
 {
+  // Go to next color index, excluding the loop mode index (i.e. the last index)
+  selectedColorIdx = (selectedColorIdx + 1) % (modes[selectedModeIdx].numColors - 1);
+
+  /****
   // if the color index was changed by the user manually
   if (userChange) {
     // if color index is the last color index in the mode
@@ -585,6 +593,7 @@ void nextColorInMode(bool userChange)
     // Go to next color index, excluding the loop mode index (i.e. the last index)
     selectedColorIdx = (selectedColorIdx + 1) % modes[selectedModeIdx].numColors;
   }
+  ******/
 
   resetIndexesFlags();
   debug_selectedModeColor();
@@ -803,6 +812,7 @@ void strobe()
 // This is too strobey due to the bright yellows and whites
 void heatGradient_NOTGOOD()
 {
+  CRGB color;
   uint8_t minHeat = 20;
   uint8_t maxHeat = 110;
 
@@ -832,7 +842,6 @@ void fire()
       colorCycles = 3;
       break;
   }
-  
 
   if (iter8_0 < colorCycles) {
     color = getProgmemColor(ColorIndex::Yellow);
