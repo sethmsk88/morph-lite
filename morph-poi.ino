@@ -37,14 +37,14 @@ const uint16_t VERSION = 4;
 enum ModeName {
   COLOR_SHIFT,
   SOLID,
-  STROBE,
+  STROBE_MODES,
   TRACER,
-  //COLOR_SHIFT,
   TWINKLE,
-  FIRE,
   IMAGE,
-  SPLIT,
   TEST,
+  DEMO1,
+  DEMO2,
+  DEMO3,
   NUM_MODES
 };
 
@@ -194,26 +194,32 @@ void setupModes()
   modes[ModeName::SOLID].modeName = ModeName::SOLID;
   modes[ModeName::SOLID].numColors = sizeof(COLORS) / sizeof(*COLORS);
 
-  modes[ModeName::STROBE].modeName = ModeName::STROBE;
-  modes[ModeName::STROBE].numColors = sizeof(COLORS) / sizeof(*COLORS);
+  modes[ModeName::STROBE_MODES].modeName = ModeName::STROBE_MODES;
+  modes[ModeName::STROBE_MODES].numColors = 1 + (sizeof(COLORS) / sizeof(*COLORS));
 
   modes[ModeName::TRACER].modeName = ModeName::TRACER;
-  modes[ModeName::TRACER].numColors = 7;
-
-  modes[ModeName::IMAGE].modeName = ModeName::IMAGE;
-  modes[ModeName::IMAGE].numColors = 6;
+  modes[ModeName::TRACER].numColors = 6;
 
   modes[ModeName::TWINKLE].modeName = ModeName::TWINKLE;
   modes[ModeName::TWINKLE].numColors = sizeof(COLORS) / sizeof(*COLORS);
-
-  modes[ModeName::FIRE].modeName = ModeName::FIRE;
-  modes[ModeName::FIRE].numColors = 3;
-
-  modes[ModeName::SPLIT].modeName = ModeName::SPLIT;
-  modes[ModeName::SPLIT].numColors = 1;
+  
+  modes[ModeName::IMAGE].modeName = ModeName::IMAGE;
+  modes[ModeName::IMAGE].numColors = NUM_IMAGES;
 
   modes[ModeName::TEST].modeName = ModeName::TEST;
-  modes[ModeName::TEST].numColors = 1;
+  modes[ModeName::TEST].numColors = 12;
+
+  modes[ModeName::DEMO1].modeName = ModeName::DEMO1;
+  modes[ModeName::DEMO1].numColors = modes[ModeName::COLOR_SHIFT].numColors
+    + modes[ModeName::SOLID].numColors;
+
+  modes[ModeName::DEMO2].modeName = ModeName::DEMO2;
+  modes[ModeName::DEMO2].numColors = modes[ModeName::STROBE_MODES].numColors
+    + modes[ModeName::TWINKLE].numColors;
+
+  modes[ModeName::DEMO3].modeName = ModeName::DEMO3;
+  modes[ModeName::DEMO3].numColors = modes[ModeName::IMAGE].numColors
+    + modes[ModeName::TEST].numColors;
 }
 
 
@@ -293,6 +299,9 @@ void loadSavedSettings()
   resetIndexesFlags();
   selectedModeIdx = getSavedMode();
   selectedColorIdx = getSavedColor();
+
+  // Activate looping if loading a Demo mode
+  loopColors = isDemoMode(selectedModeIdx) ? true : false;
 
   // Set brightness
   brightness = getSavedBrightness();
@@ -380,7 +389,7 @@ uint8_t getSavedBrightness()
  * Brightness increases until max, alerts that max has been reached, and then
  * dims all the way to minimum brightness.
  *****************************************************************************************/
-void changeBrightness()
+void changeBrightness(bool changeDirection)
 {
   // Note: This must be at the top of the function.
   //       Display alert, regardless of whether or not the pattern is complete
@@ -388,6 +397,10 @@ void changeBrightness()
   
   // We need a static variable that determines the direction of the brightness change
   static int direction = 1;
+
+  if (changeDirection) {
+    direction *= -1;
+  }
   
   if (patternComplete) {
     // Flash to alert user
@@ -402,7 +415,7 @@ void changeBrightness()
     return;
   }
   
-  uint16_t changeDelay = 100;
+  uint16_t changeDelay = 150;
   static int diff = 5;
 
   uint8_t minBrightness = 65;
@@ -425,7 +438,6 @@ void changeBrightness()
 
     // If at max or min brightness, stop and change direction
     if (brightness <= minBrightness || brightness >= maxBrightness) {
-      direction *= -1;
       patternComplete = true;
     }
   }
@@ -488,39 +500,38 @@ void showPattern()
 {    
   switch (selectedModeIdx) {
     case ModeName::COLOR_SHIFT:
-      colorShift();
+      colorShift(selectedColorIdx);
       break;
     case ModeName::SOLID:
-      solid();
+      solid(selectedColorIdx);
       break;
     case ModeName::TRACER:
-      tracer();
+      tracer(selectedColorIdx);
       break;
     case ModeName::IMAGE:
-      showImage();
+      showImage(selectedColorIdx);
       break;
     case ModeName::TWINKLE:
-      twinkle();
-      break;
-    case ModeName::FIRE:
-      fire();
-      break;
-    case ModeName::SPLIT:
-      split();
+      twinkle(selectedColorIdx);
       break;
     case ModeName::TEST:
-      testMode();
+      testMode(selectedColorIdx);
       break;
-    case ModeName::STROBE:
-      strobe();
-      // strobeTracer();
+    case ModeName::STROBE_MODES:
+      strobeModes(selectedColorIdx);
+      break;
+    case ModeName::DEMO1:
+      demo1();
+      break;
+    case ModeName::DEMO2:
+      demo2();
+      break;
+    case ModeName::DEMO3:
+      demo3();
       break;
     /***********************
     case Pattern::COLOR_WIPE:
       colorWipe();
-      break;
-    case Pattern::TWINKLE:
-      twinkle();
       break;
     case Pattern::CHASE:
       chase(7);
@@ -541,6 +552,44 @@ void showPattern()
   }
 }
 
+bool isDemoMode(int modeIdx)
+{
+  switch (modeIdx) {
+    case ModeName::DEMO1:
+    case ModeName::DEMO2:
+    case ModeName::DEMO3:
+      return true;
+  }
+
+  return false;
+}
+
+
+void showDemoAnimation(int modeIdx)
+{
+  CRGB color;
+
+  if (modeIdx == ModeName::DEMO1) {
+    color = getProgmemColor(ColorIndex::Red);
+  }
+  else if (modeIdx == ModeName::DEMO2) {
+    color = getProgmemColor(ColorIndex::Green);
+  }
+  else  {
+    color = getProgmemColor(ColorIndex::Blue);
+  }
+
+  for (uint8_t i=0; i < 3; i++) {
+    fill_solid(leds, NUM_LEDS, color);
+    FastLED.show();
+    delay(250);
+    fill_solid(leds, NUM_LEDS, 0);
+    FastLED.show();
+    delay(250);
+  }
+
+}
+
 
 /******************************************************************************************
  * Go to next mode
@@ -550,6 +599,14 @@ void nextMode()
   // increment selected mode index, and wrap around
   selectedModeIdx = (selectedModeIdx + 1) % ModeName::NUM_MODES;
   selectedColorIdx = 0;
+
+  if (isDemoMode(selectedModeIdx)) {
+    loopColors = true;
+    showDemoAnimation(selectedModeIdx);
+  }
+  else {
+    loopColors = false;
+  }
 
   resetIndexesFlags();
   debug_selectedModeColor();
@@ -561,8 +618,8 @@ void nextMode()
  **/
 void nextColorInMode(bool userChange)
 {
-  // Go to next color index, excluding the loop mode index (i.e. the last index)
-  selectedColorIdx = (selectedColorIdx + 1) % (modes[selectedModeIdx].numColors - 1);
+  // Go to next color index
+  selectedColorIdx = (selectedColorIdx + 1) % modes[selectedModeIdx].numColors;
 
   /****
   // if the color index was changed by the user manually
@@ -644,7 +701,7 @@ void loopingAnimation()
  * Mode: Color Shift
  * Show an image one column at a time
  ******************************************************************************/
-void showImage() {
+void showImage(int option) {
   uint8_t imgHeight = NUM_LEDS / 2;
   uint32_t pixelColor;
   uint16_t imgPixelCount;
@@ -656,19 +713,16 @@ void showImage() {
   // iterate through one column of image data
   for (uint8_t i=0; i < imgHeight; i++) {    
     // Load from the correct image data file based on the image index
-    if (selectedColorIdx < IMG_GROUP_STARTING_INDEXES[0]) {
-      // pixelColor = pgm_read_dword_near(img_18x4_data[selectedColorIdx] + pat_i_0);
-      pixelColor = pgm_read_dword_near(img_18x14_data[selectedColorIdx] + pat_i_0);
+    if (option < IMG_GROUP_STARTING_INDEXES[0]) {
+      pixelColor = pgm_read_dword_near(img_18x10_data[selectedColorIdx] + pat_i_0);
       img_group_i = 0;
     }
-    else if (selectedColorIdx < IMG_GROUP_STARTING_INDEXES[1]) {
-      // pixelColor = pgm_read_dword_near(img_18x5_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[0]] + pat_i_0);
-      pixelColor = pgm_read_dword_near(img_18x18_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[0]] + pat_i_0);
+    else if (option < IMG_GROUP_STARTING_INDEXES[1]) {
+      pixelColor = pgm_read_dword_near(img_18x14_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[0]] + pat_i_0);
       img_group_i = 1;
     }
-    else if (selectedColorIdx < IMG_GROUP_STARTING_INDEXES[2]) {
-      // pixelColor = pgm_read_dword_near(img_18x6_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[1]] + pat_i_0);
-      pixelColor = pgm_read_dword_near(img_18x36_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[1]] + pat_i_0);
+    else if (option < IMG_GROUP_STARTING_INDEXES[2]) {
+      pixelColor = pgm_read_dword_near(img_18x18_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[1]] + pat_i_0);
       img_group_i = 2;
     }
     /*************
@@ -709,9 +763,9 @@ void showImage() {
 /******************************************************************************
  * Mode: Color Shift
  ******************************************************************************/ 
-void colorShift()
+void colorShift(int option)
 {
-  switch (selectedColorIdx) {
+  switch (option) {
     case 0:
       paletteScroll(0);
       break;
@@ -722,6 +776,39 @@ void colorShift()
         FastLED.show();
       }
       break;
+  }
+}
+
+
+void demo1()
+{
+  if (selectedColorIdx < modes[ModeName::COLOR_SHIFT].numColors) {
+    colorShift(selectedColorIdx);
+  }
+  else {
+    solid(selectedColorIdx - modes[ModeName::COLOR_SHIFT].numColors);
+  }
+}
+
+
+void demo2()
+{
+  if (selectedColorIdx < modes[ModeName::STROBE_MODES].numColors) {
+    strobeModes(selectedColorIdx);
+  }
+  else {
+    twinkle(selectedColorIdx - modes[ModeName::STROBE_MODES].numColors);
+  }
+}
+
+
+void demo3()
+{
+  if (selectedColorIdx < modes[ModeName::TEST].numColors) {
+    showImage(selectedColorIdx);
+  }
+  else {
+    testMode(selectedColorIdx - modes[ModeName::IMAGE].numColors);
   }
 }
 
@@ -787,7 +874,18 @@ void strobeTracer() {
 }
 
 
-void strobe()
+void strobeModes(int option)
+{
+  if (option == 0) {
+    strobeTracer();
+  }
+  else {
+    strobe(option - 1);
+  }
+}
+
+
+void strobe(int option)
 {
   CRGB color;
   uint8_t totalCycles = 10;
@@ -795,7 +893,7 @@ void strobe()
 
   
   if (iter8_0 < c1Cycles) {
-    color = getProgmemColor(selectedColorIdx);
+    color = getProgmemColor(option);
   }
   else {
     color = 0;
@@ -864,9 +962,9 @@ void fire()
 /******************************************************************************
  * Mode: Solid Color
  ******************************************************************************/
-void solid()
+void solid(int option)
 {
-  CRGB color = getProgmemColor(selectedColorIdx);
+  CRGB color = getProgmemColor(option);
   fill_solid(leds, NUM_LEDS, color);
   FastLED.show();
 }
@@ -945,46 +1043,123 @@ void split()
 }
 
 
-void testMode()
+void testMode(int option)
 {
-  // Show color1 for x number of cycles
-  // Show black for y number of cycles
-  // Show color2 for z number of cycles
-  // Show black for y number of cycles
-  CRGB color;
-  uint8_t color1Cycles = 5;
-  uint8_t color2Cycles = 2;
-  uint8_t color3Cycles = 5;
-
-  float color1Percent = .2;
-  float color2Percent = .8;
-
-  if (iter8_0 < color1Percent * 255) {
-    color = getProgmemColor(ColorIndex::Red);
+  switch (option) {
+    case 0:
+      showTestMode2(6, 3, getProgmemColor(ColorIndex::Red), 0);
+      break;
+    case 1:
+      showTestMode2(6, 3, getProgmemColor(ColorIndex::Blue), 0);
+      break;
+    case 2:
+      showTestMode2(6, 6, getProgmemColor(ColorIndex::Indigo), getProgmemColor(ColorIndex::White));
+      break;
+    case 3:
+      showTestMode3(6, 6, 6, getProgmemColor(ColorIndex::Green), getProgmemColor(ColorIndex::Cyan), getProgmemColor(ColorIndex::Indigo));
+      break;
+    case 4:
+      showTestMode3(6, 6, 6, getProgmemColor(ColorIndex::Indigo), getProgmemColor(ColorIndex::Blue), getProgmemColor(ColorIndex::Cyan));
+      break;
+    case 5:
+      showTestMode3(8, 4, 1, getProgmemColor(ColorIndex::Red), CRGB::Orange, getProgmemColor(ColorIndex::Yellow));
+      break;
+    case 6:
+      showTestMode3(6, 6, 6, getProgmemColor(ColorIndex::Red), getProgmemColor(ColorIndex::White), getProgmemColor(ColorIndex::Blue));
+      break;
+    case 7:
+      showTestMode2(6, 3, getProgmemColor(ColorIndex::Magenta), getProgmemColor(ColorIndex::White));
+      break;
+    case 8:
+      showTestMode2(10, 2, getProgmemColor(ColorIndex::Blue), getProgmemColor(ColorIndex::Green));
+      break;
+    case 9:
+      showTestMode2(10, 2, getProgmemColor(ColorIndex::Indigo), getProgmemColor(ColorIndex::Cyan));
+      break;
+    case 10:
+      colorShiftTracer();
+      break;
+    case 11:
+      split();
+      break;
   }
-  else if (iter8_0 < (color1Percent + color2Percent) * 255) {
-    color = getProgmemColor(ColorIndex::Green);
+}
+
+
+void showTestMode2(uint8_t c1Width, uint8_t c2Width, CRGB c1, CRGB c2)
+{
+  uint16_t totalWidth = c1Width + c2Width;
+
+  if (iter8_0 < c1Width) {
+    fill_solid(leds, NUM_LEDS, c1);
+  }
+  else {
+    fill_solid(leds, NUM_LEDS, c2);
   }
 
-  
+  FastLED.show();
+
+  iter8_0++;
+  iter8_0 %= totalWidth;
+}
+
+void showTestMode3(uint8_t c1Width, uint8_t c2Width, uint8_t c3Width, CRGB c1, CRGB c2, CRGB c3)
+{
+  uint16_t totalWidth = c1Width + c2Width + c3Width;
+
+  if (iter8_0 < c1Width) {
+    fill_solid(leds, NUM_LEDS, c1);
+  }
+  else if (iter8_0 < c2Width) {
+    fill_solid(leds, NUM_LEDS, c2);
+  }
+  else {
+    fill_solid(leds, NUM_LEDS, c3);
+  }
+
+  FastLED.show();
+
+  iter8_0++;
+  iter8_0 %= totalWidth;
+}
+
+
+/**********
+void testMode(int option)
+{
+  CRGB color, c1, c2;
+  uint16_t totalWidth = c1Width + c2Width;
+
+  switch (option) {
+    case 0:
+      c1 = getProgmemColor(ColorIndex::Red);
+      c2 = getProgmemColor(ColorIndex::Green);
+      break;
+    case 1:
+      c1 = getProgmemColor(ColorIndex::Red);
+      c2 = getProgmemColor(ColorIndex::Blue);
+      break;
+    case 2:
+      c1 = getProgmemColor(ColorIndex::Blue);
+      c2 = getProgmemColor(ColorIndex::White);
+      break;
+  }
+
+  color = iter8_0 < c1Width ? c1 : c2;
 
   fill_solid(leds, NUM_LEDS, color);
-  iter8_0++;
-
-  // EVERY_N_MILLISECONDS(500) {
-  //   fill_noise8(leds, NUM_LEDS, 1, 0, 1, 1, iter8_0, 40, millis());
-  //   iter8_0++;
-  // }
-
-  
   FastLED.show();
+
+  iter8_0++;
+  iter8_0 %= totalWidth;
 }
+***********/
 
 
 /******************************************************************************
  * Mode: Tracer
  ******************************************************************************/ 
-void tracer()
+void tracer(int option)
 { 
   EVERY_N_MILLISECONDS(10) {
     iter8_0++;  // Used to cycle through the color components of each tracer color
@@ -992,7 +1167,7 @@ void tracer()
   
   CRGB color;
 
-  switch (selectedColorIdx) {
+  switch (option) {
     case 0:
       color = iter8_0 % 2 == 0 ? getProgmemColor(ColorIndex::Red) : getProgmemColor(ColorIndex::Green);
       break;
@@ -1011,10 +1186,10 @@ void tracer()
     case 5:
       color = iter8_0 % 2 == 0 ? getProgmemColor(ColorIndex::Cyan) : getProgmemColor(ColorIndex::Magenta);
       break;
-    case 6:
-      colorShiftTracer();
-      return;
-      break;
+    // case 6:
+    //   colorShiftTracer();
+    //   return;
+    //   break;
   }
 
   fill_solid(leds, NUM_LEDS, color);
@@ -1093,8 +1268,8 @@ void chase(uint8_t groupSize) {
  * Mode: Twinkle
  * Twinkle Animation
  **********************************************************/
-void twinkle() {
-  CRGB color = getProgmemColor(selectedColorIdx);
+void twinkle(int option) {
+  CRGB color = getProgmemColor(option);
   uint8_t chance = 5; // 10%
   
   // Random chance that an LED will be lit
@@ -1283,10 +1458,11 @@ void btnAction(bool hold = false, bool dblClick = false, bool btnHoldActionCompl
   else if (hold) {
     if (!btnHoldActionComplete) {
       // First Hold
+      changeBrightness(true);
     }
     else {
       // Hold
-      changeBrightness();
+      changeBrightness(false);
     }
   }
   else if (dblClick) {
@@ -1513,6 +1689,7 @@ void loop()
   EVERY_N_SECONDS(loopSeconds) {
     if (loopColors) {
       nextColorInMode(false);
+      delaySaveSettings(true);
     }
   }
 
