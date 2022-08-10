@@ -37,8 +37,8 @@ const uint16_t VERSION = 4;
 enum ModeName {
   COLOR_SHIFT,
   SOLID,
-  STROBE_MODES,
   TRACER,
+  STROBE_MODES,
   TWINKLE,
   IMAGE,
   TEST,
@@ -769,12 +769,18 @@ void colorShift(int option)
     case 0:
       paletteScroll(0);
       break;
-    case 1:
-      EVERY_N_MILLISECONDS(20) {
+    case 1:      
+      // Increase the hue index every 5 cycles
+      if (iter8_0 >= 15) {
+        iter8_0 = 0;
         hueIndex++;
-        fill_solid(leds, NUM_LEDS, getColorFromPaletteByIndex(0, hueIndex));
-        FastLED.show();
       }
+      else {
+        iter8_0++;
+      }
+
+      fill_solid(leds, NUM_LEDS, getColorFromPaletteByIndex(0, hueIndex));
+      FastLED.show();  
       break;
   }
 }
