@@ -3,6 +3,7 @@
  *****************************************************************************/
 #include <FastLED.h>
 #include <EEPROM.h>
+// #include <MemoryUsage.h>
 
 /*****************************************************************************
  * Image Data Files
@@ -12,8 +13,14 @@
 #define DATA_PIN 10
 #define BTN_PIN 9
 #define NUM_LEDS 36
-// #define NUM_IMAGES 14  // UPDATE THIS NUMBER IF THE IMG DATA HEADER FILES CHANGE
+#define MAX_NUM_COLORS 3
 
+#define INCLUDE_IMAGES  // Include image modes
+//#define DEBUG  // Show debugging print statements
+// #define DEBUG_MEM
+
+
+// #define NUM_IMAGES 14  // UPDATE THIS NUMBER IF THE IMG DATA HEADER FILES CHANGE
 
 /*********************************************************************************
  * FUNCTION PROTOTYPES
@@ -27,7 +34,7 @@ void initEEPROM(bool force = false);
  * GLOBAL VARIABLES
  *********************************************************************************/
 // Version number should be incremented each time an update is pushed
-const uint16_t VERSION = 4;
+const uint16_t VERSION = 6;
 
 
 /**
@@ -35,11 +42,15 @@ const uint16_t VERSION = 4;
  * Note: This is also the order of the modes
  */
 enum ModeName {
-  COLOR_SHIFT,
+  COLOR_SCROLL,
   SOLID,
+  COLOR_FADE,
   TRACER,
   STROBE_MODES,
-  TWINKLE,
+  DOTDOTDASH,
+  ZIGZAG,  
+  // TWINKLE,
+  ARROW,
   IMAGE,
   TEST,
   DEMO1,
@@ -114,57 +125,56 @@ const PROGMEM uint32_t COLORS[] = {
   CRGB::NavajoWhite // 8
 };
 
-const uint8_t POV_COLOR_SETS_2[][2] = {
-  {1,6},  // Red / Green      10
-  {1,4},  // Red / Blue       11
-  {6,4},  // Green / Blue     12
-  {1,5},  // Red / Cyan       13
-  {3,8},  // Indigo(Purple) / Orange  14
-  {5,2}   // Cyan / Magenta   15
-}; // combinations of color indexes for POV
-
 Mode modes[ModeName::NUM_MODES];
 
-const uint8_t numColorShiftPalettes = 1;  //  the rainbow palette is included in this count
-uint8_t brightness;
-uint8_t selectedModeIdx;
+// Indexes
 int selectedColorIdx = 0; // default color index
-bool loopColors = false;
-bool patternChanged = true;
-bool patternComplete = false; // used when a pattern should only show once
-bool offMode = false; // Whether or not the selected pattern index is the OFF pattern (i.e. -1)
 int pat_i_0 = 0; // an index to track progress of a pattern
 int pat_i_1 = 0; // another index to track progress of a pattern
 int pat_i_2 = 0; // another index to track progress of a pattern
 uint8_t iter8_0 = 0;  // 8-bit iterator for 0-255 with wraparound
+uint8_t iter8_1 = 0;  // 8-bit iterator for 0-255 with wraparound
 int step = 1; // Global variable used by modes
-uint32_t sharedTimer = 0;
-uint8_t speedDelay = 10; // Delay for animations (DEFAULT is 10 ms)
-bool patternReverse = false;
+uint8_t playlistIdx = 0;  // Index of the active playlist
+uint8_t hueIndex = 0; // Index used for rotating hues
+uint8_t selectedModeIdx;
+
+// Flags
+bool loopColors = false;
+bool patternChanged = true;
+bool patternComplete = false; // used when a pattern should only show once
+bool offMode = false; // Whether or not the selected pattern index is the OFF pattern (i.e. -1)
+bool reverse = false;
 bool autoCycle = false;
 bool btnLockMode = false;
-uint8_t prevBtnsVal = 0;
-uint8_t btnActionVal = 0;
-uint32_t patternTimer = 0;  // Used for empty playlists
-uint8_t hueIndex = 0; // Index used for rotating hues
-const uint8_t colorShiftDelay = 30;
-uint32_t displayAlertTimer = 0;
 bool displayAlertFlag = false;
 bool displayAlertReset = false;
 bool waiting = false;
 bool waitActionPerformed = false;
 bool waitBtnHoldRelease = false;
+bool delayedSaveSettingsActive = false; // used by the delaySave function
 
-uint8_t playlistIdx = 0;  // Index of the active playlist
+// Button Control
+uint8_t prevBtnsVal = 0;
+uint8_t btnActionVal = 0;
+
+// Timers
+uint32_t sharedTimer = 0;
+uint32_t displayAlertTimer = 0;
+uint32_t patternTimer = 0;  // Used for empty playlists
+uint32_t saveSettingsTimer; // used by the delaySave function
+
+// Configurations
+uint8_t speedDelay = 10; // Delay for animations (DEFAULT is 10 ms)
 const uint8_t numPlaylists = 2;
+const uint8_t colorShiftDelay = 30;
+const uint8_t numColorShiftPalettes = 1;  //  the rainbow palette is included in this count
+uint8_t brightness;
 
-// Globals used by the delaySave function
-uint32_t saveSettingsTimer;
-bool delayedSaveSettingsActive = false;
+uint32_t colors[MAX_NUM_COLORS];
 
 // Define the array of leds
 CRGB leds[NUM_LEDS];
-
 
 /******************************************************************************************************
  * Setup Function
@@ -184,38 +194,57 @@ void setup() {
   pinMode(BTN_PIN, INPUT_PULLUP);
 
   randomSeed(analogRead(0)); // seed random number generator for functions that need it
+
+  // FOR TESTING - Set mode and option
+  #ifdef DEBUG
+    // selectedModeIdx = ModeName::ARROW;
+    // selectedColorIdx = 0;
+  #endif
 }
 
 void setupModes()
 {
-  modes[ModeName::COLOR_SHIFT].modeName = ModeName::COLOR_SHIFT;
-  modes[ModeName::COLOR_SHIFT].numColors = 2;
+  modes[ModeName::COLOR_SCROLL].modeName = ModeName::COLOR_SCROLL;
+  modes[ModeName::COLOR_SCROLL].numColors = 5;
 
   modes[ModeName::SOLID].modeName = ModeName::SOLID;
-  modes[ModeName::SOLID].numColors = sizeof(COLORS) / sizeof(*COLORS);
+  modes[ModeName::SOLID].numColors = 9;
 
-  modes[ModeName::STROBE_MODES].modeName = ModeName::STROBE_MODES;
-  modes[ModeName::STROBE_MODES].numColors = 1 + (sizeof(COLORS) / sizeof(*COLORS));
+  modes[ModeName::COLOR_FADE].modeName = ModeName::COLOR_FADE;
+  modes[ModeName::COLOR_FADE].numColors = 6;
 
   modes[ModeName::TRACER].modeName = ModeName::TRACER;
   modes[ModeName::TRACER].numColors = 6;
 
-  modes[ModeName::TWINKLE].modeName = ModeName::TWINKLE;
-  modes[ModeName::TWINKLE].numColors = sizeof(COLORS) / sizeof(*COLORS);
+  modes[ModeName::STROBE_MODES].modeName = ModeName::STROBE_MODES;
+  modes[ModeName::STROBE_MODES].numColors = 2 + (sizeof(COLORS) / sizeof(*COLORS));
+
+  modes[ModeName::DOTDOTDASH].modeName = ModeName::DOTDOTDASH;
+  modes[ModeName::DOTDOTDASH].numColors = 7;
+
+  modes[ModeName::ZIGZAG].modeName = ModeName::ZIGZAG;
+  modes[ModeName::ZIGZAG].numColors = 9;
+
+  // modes[ModeName::TWINKLE].modeName = ModeName::TWINKLE;
+  // modes[ModeName::TWINKLE].numColors = 7; 
+  // modes[ModeName::TWINKLE].numColors = sizeof(COLORS) / sizeof(*COLORS);
   
+  modes[ModeName::ARROW].modeName = ModeName::ARROW;
+  modes[ModeName::ARROW].numColors = 7;
+
   modes[ModeName::IMAGE].modeName = ModeName::IMAGE;
   modes[ModeName::IMAGE].numColors = NUM_IMAGES;
 
   modes[ModeName::TEST].modeName = ModeName::TEST;
-  modes[ModeName::TEST].numColors = 12;
+  modes[ModeName::TEST].numColors = 7;
 
   modes[ModeName::DEMO1].modeName = ModeName::DEMO1;
-  modes[ModeName::DEMO1].numColors = modes[ModeName::COLOR_SHIFT].numColors
+  modes[ModeName::DEMO1].numColors = modes[ModeName::COLOR_SCROLL].numColors
     + modes[ModeName::SOLID].numColors;
 
   modes[ModeName::DEMO2].modeName = ModeName::DEMO2;
-  modes[ModeName::DEMO2].numColors = modes[ModeName::STROBE_MODES].numColors
-    + modes[ModeName::TWINKLE].numColors;
+  modes[ModeName::DEMO2].numColors = modes[ModeName::STROBE_MODES].numColors;
+    // + modes[ModeName::TWINKLE].numColors;
 
   modes[ModeName::DEMO3].modeName = ModeName::DEMO3;
   modes[ModeName::DEMO3].numColors = modes[ModeName::IMAGE].numColors
@@ -243,6 +272,25 @@ void initEEPROM(bool force) {
     }
   }
 }
+
+void setColor(uint8_t r, uint8_t g, uint8_t b)
+{
+  setColor(((uint32_t)r << 16) | ((uint32_t)g << 8) | b);
+}
+
+void setColor(uint32_t c)
+{
+  colors[0] = c;
+}
+
+void setColors(uint32_t* c)
+{
+  for (byte i=0; i<MAX_NUM_COLORS; i++) {
+    colors[i] = c[i];
+  }
+}
+
+
 
 
 /**************
@@ -307,7 +355,9 @@ void loadSavedSettings()
   brightness = getSavedBrightness();
   FastLED.setBrightness(gamma(brightness));
 
-  debug_currentSettings();
+  #ifdef DEBUG
+    debug_currentSettings();
+  #endif
 }
 
 
@@ -347,7 +397,7 @@ uint8_t getSavedMode()
     return EEPROM.read(LAST_PATTERN_ADDR + PATTERN_OFFSET);
   }
   else {
-    return ModeName::COLOR_SHIFT;
+    return ModeName::COLOR_SCROLL;
   }
   
 }
@@ -418,7 +468,7 @@ void changeBrightness(bool changeDirection)
   uint16_t changeDelay = 150;
   static int diff = 5;
 
-  uint8_t minBrightness = 65;
+  uint8_t minBrightness = 45;
   uint8_t maxBrightness = 185;
 
   EVERY_N_MILLISECONDS(changeDelay) {
@@ -427,6 +477,8 @@ void changeBrightness(bool changeDirection)
     brightness = brightness < minBrightness ? minBrightness : brightness;
 
     FastLED.setBrightness(gamma(brightness));
+
+    Serial.println(brightness);
 
     // Display brightness gauge, adjusted for minimum being greater than zero
     float brightnessPercent = (float)(brightness - minBrightness) / (float)(maxBrightness - minBrightness);
@@ -496,29 +548,47 @@ void displayGauge(uint32_t color, float percentFilled)
 /*************************************************
  * Show the pattern that is currently selected
  *************************************************/
-void showPattern()
+void show()
 {    
   switch (selectedModeIdx) {
-    case ModeName::COLOR_SHIFT:
-      colorShift(selectedColorIdx);
+    case ModeName::COLOR_SCROLL:
+      colorScroll();
       break;
     case ModeName::SOLID:
       solid(selectedColorIdx);
       break;
+    case ModeName::COLOR_FADE:
+      colorFade();
+      break;
     case ModeName::TRACER:
       tracer(selectedColorIdx);
       break;
-    case ModeName::IMAGE:
-      showImage(selectedColorIdx);
+    case ModeName::STROBE_MODES:
+      strobeModes(selectedColorIdx);
       break;
+    case ModeName::DOTDOTDASH:
+      dotDotDash();
+      break;
+    case ModeName::ZIGZAG:
+      zigzag();
+      break;
+    /*
     case ModeName::TWINKLE:
-      twinkle(selectedColorIdx);
+      // twinkle(selectedColorIdx);
+      twinkle2();
+      break;
+      */
+    case ModeName::ARROW:
+      // twinkle(selectedColorIdx);
+      arrow();
+      break;
+    case ModeName::IMAGE:
+      #ifdef INCLUDE_IMAGES
+        showImage(selectedColorIdx);
+      #endif
       break;
     case ModeName::TEST:
       testMode(selectedColorIdx);
-      break;
-    case ModeName::STROBE_MODES:
-      strobeModes(selectedColorIdx);
       break;
     case ModeName::DEMO1:
       demo1();
@@ -550,6 +620,8 @@ void showPattern()
       break;
     ********************/
   }
+
+  FastLED.show();
 }
 
 bool isDemoMode(int modeIdx)
@@ -579,7 +651,7 @@ void showDemoAnimation(int modeIdx)
     color = getProgmemColor(ColorIndex::Blue);
   }
 
-  for (uint8_t i=0; i < 3; i++) {
+  for (uint8_t i=0; i < 2; i++) {
     fill_solid(leds, NUM_LEDS, color);
     FastLED.show();
     delay(250);
@@ -609,7 +681,10 @@ void nextMode()
   }
 
   resetIndexesFlags();
-  debug_selectedModeColor();
+
+  #ifdef DEBUG
+    debug_selectedModeColor();
+  #endif
 }
 
 
@@ -653,7 +728,10 @@ void nextColorInMode(bool userChange)
   ******/
 
   resetIndexesFlags();
-  debug_selectedModeColor();
+  
+  #ifdef DEBUG
+    debug_selectedModeColor();
+  #endif
 }
 
 
@@ -761,8 +839,70 @@ void showImage(int option) {
 
 
 /******************************************************************************
- * Mode: Color Shift
+ * Mode: Color Scroll
  ******************************************************************************/ 
+void colorScroll()
+{
+  byte hue1, hue2, hue3;
+  byte speed = 40;
+  byte gradLength = NUM_LEDS / 2;
+  CRGB grad[gradLength];
+  bool rainbow = false;
+
+  switch (selectedColorIdx) {
+    case 0:
+      rainbow = true;
+      break;
+    case 1:
+      hue1 = HUE_RED;
+      hue2 = HUE_BLUE;
+      hue3 = HUE_RED;
+      break;
+    case 2:
+      hue1 = HUE_PURPLE;
+      hue2 = HUE_AQUA;
+      hue3 = HUE_PURPLE;
+      break;
+    case 3:
+      hue1 = HUE_BLUE;
+      hue2 = HUE_YELLOW;
+      hue3 = HUE_BLUE;
+      break;
+    case 4:
+      hue1 = HUE_YELLOW;
+      hue2 = HUE_RED;
+      hue3 = HUE_YELLOW;
+      break;
+  }
+  
+  if (rainbow) {
+    fill_rainbow(grad, gradLength, 0, 11);
+  }
+  else {
+    fill_gradient(grad, gradLength, CHSV(hue1, 255, 255), CHSV(hue2, 255, 255), CHSV(hue3,255,255), SHORTEST_HUES);
+  }
+
+  byte gradPos = 0;
+  byte pos1, pos2;
+
+  for (byte i = iter8_0; i < iter8_0 + gradLength; i++) {
+    pos1 = i % gradLength;
+    pos2 = NUM_LEDS-1 - pos1;
+
+    leds[pos1] = grad[gradPos];
+    leds[pos2] = grad[gradPos];
+    gradPos++;
+  }
+
+  if (iter8_1 % speed == 0) {
+    iter8_0 = iter8_0 < gradLength - 1 ? iter8_0 + 1 : 0;
+  }
+
+  iter8_1++;  // increment speed control
+    
+}
+
+/************* Replaced by Color Scroll and Color Fade
 void colorShift(int option)
 {
   switch (option) {
@@ -784,15 +924,16 @@ void colorShift(int option)
       break;
   }
 }
+******************/
 
 
 void demo1()
 {
-  if (selectedColorIdx < modes[ModeName::COLOR_SHIFT].numColors) {
-    colorShift(selectedColorIdx);
+  if (selectedColorIdx < modes[ModeName::COLOR_SCROLL].numColors) {
+    colorScroll();
   }
   else {
-    solid(selectedColorIdx - modes[ModeName::COLOR_SHIFT].numColors);
+    solid(selectedColorIdx - modes[ModeName::COLOR_SCROLL].numColors);
   }
 }
 
@@ -811,7 +952,9 @@ void demo2()
 void demo3()
 {
   if (selectedColorIdx < modes[ModeName::TEST].numColors) {
-    showImage(selectedColorIdx);
+    #ifdef INCLUDE_IMAGES
+      showImage(selectedColorIdx);
+    #endif
   }
   else {
     testMode(selectedColorIdx - modes[ModeName::IMAGE].numColors);
@@ -853,7 +996,7 @@ void colorShiftTracer() {
 void strobeTracer() {  
   uint8_t color1Cycles = 16;
   uint8_t color2Cycles = 6;
-  uint8_t offCycles = 2;
+  uint8_t offCycles = 4;
 
   if (pat_i_0 < color1Cycles) {
     fill_solid(leds, NUM_LEDS, getColorFromPaletteByIndex(selectedColorIdx, hueIndex));
@@ -885,8 +1028,12 @@ void strobeModes(int option)
   if (option == 0) {
     strobeTracer();
   }
+  else if (option == 1) {
+    rainbowStrobe();
+  }
   else {
-    strobe(option - 1);
+    // Adjust the option number by 2 since we have two other strobe modes in this function
+    strobe(option - 2);
   }
 }
 
@@ -970,9 +1117,47 @@ void fire()
  ******************************************************************************/
 void solid(int option)
 {
-  CRGB color = getProgmemColor(option);
-  fill_solid(leds, NUM_LEDS, color);
-  FastLED.show();
+  byte hue;
+  bool white = false;
+
+  switch (selectedColorIdx) {
+    case 0:
+      hue = HUE_RED;
+      break;
+    case 1:
+      hue = HUE_ORANGE-10;
+      break;
+    case 2:
+      hue = HUE_YELLOW;
+      break;
+    case 3:
+      hue = HUE_GREEN;
+      break;
+    case 4:
+      hue = HUE_AQUA;
+      break;
+    case 5:
+      hue = HUE_BLUE;
+      break;
+    case 6:
+      hue = HUE_PURPLE-10;
+      break;
+    case 7:
+      hue = HUE_PINK;
+      break;
+    case 8:
+      white = true;
+      break;
+  }
+  
+  byte brightBeat = beatsin8(30, 190, 255, 0, 0); 
+  
+  if (white) {
+    fill_solid(leds, NUM_LEDS, CHSV(0, 0, brightBeat));
+  }
+  else {
+    fill_solid(leds, NUM_LEDS, CHSV(hue, 255, brightBeat));
+  }
 }
 
 
@@ -1053,44 +1238,575 @@ void testMode(int option)
 {
   switch (option) {
     case 0:
-      showTestMode2(6, 3, getProgmemColor(ColorIndex::Red), 0);
-      break;
-    case 1:
-      showTestMode2(6, 3, getProgmemColor(ColorIndex::Blue), 0);
-      break;
-    case 2:
-      showTestMode2(6, 6, getProgmemColor(ColorIndex::Indigo), getProgmemColor(ColorIndex::White));
-      break;
-    case 3:
-      showTestMode3(6, 6, 6, getProgmemColor(ColorIndex::Green), getProgmemColor(ColorIndex::Cyan), getProgmemColor(ColorIndex::Indigo));
-      break;
-    case 4:
-      showTestMode3(6, 6, 6, getProgmemColor(ColorIndex::Indigo), getProgmemColor(ColorIndex::Blue), getProgmemColor(ColorIndex::Cyan));
-      break;
-    case 5:
-      showTestMode3(8, 4, 1, getProgmemColor(ColorIndex::Red), CRGB::Orange, getProgmemColor(ColorIndex::Yellow));
-      break;
-    case 6:
-      showTestMode3(6, 6, 6, getProgmemColor(ColorIndex::Red), getProgmemColor(ColorIndex::White), getProgmemColor(ColorIndex::Blue));
-      break;
-    case 7:
-      showTestMode2(6, 3, getProgmemColor(ColorIndex::Magenta), getProgmemColor(ColorIndex::White));
-      break;
-    case 8:
-      showTestMode2(10, 2, getProgmemColor(ColorIndex::Blue), getProgmemColor(ColorIndex::Green));
-      break;
-    case 9:
-      showTestMode2(10, 2, getProgmemColor(ColorIndex::Indigo), getProgmemColor(ColorIndex::Cyan));
-      break;
-    case 10:
       colorShiftTracer();
       break;
-    case 11:
+    case 1:
       split();
+      break;
+    case 2:
+      colorFade();
+      break;
+    case 3:
+      arrow();
+      break;
+    case 4:
+      diamond();
+      break;
+    case 5:
+      waves();
+      break;
+    case 6:
+      dotDotDash();
       break;
   }
 }
 
+void waveTests()
+{
+  byte segCount = 4;
+  byte segLength = NUM_LEDS / segCount - 1;
+  
+  // Set background to black
+  fill_solid(leds, NUM_LEDS, 0);
+  //fadeToBlackBy(leds, NUM_LEDS, 60);
+
+  // byte pos = map8(sin8_avr(iter8_0), 0, segLength);
+  byte pos2 = beatsin8(255, 0, segLength-1, 0, 0);
+  // byte pos2 = beatcubicwave8(255, 0, 100, 0, 0);
+
+  // byte high = segLength-1;
+  byte high = 255;
+
+  byte sinPos = map8(sin8(iter8_0), 0, high);
+  byte cubicPos = map8(cubicwave8(iter8_0), 0, high);
+  byte triPos = map8(triwave8(iter8_0), 0, high);
+  byte quadPos = map8(quadwave8(iter8_0), 0, high);
+
+  
+  // byte testPos = map8(scale8(quadwave8(iter8_0), .5), 0, high); 
+  byte testPos = map8(quadwave8(iter8_1), 0, high);
+  
+
+  byte hue = map8(sin8(iter8_0), HUE_BLUE, HUE_RED);
+
+  // Serial.print(quadPos);
+  // Serial.print(",");
+  // Serial.println(testPos);
+
+
+  leds[segLength - pos2] = CHSV(hue, 255, 255);
+  leds[segLength+1 + pos2] = CHSV(hue, 255, 255);
+  leds[segLength*3 - pos2] = CHSV(hue, 255, 255);
+  leds[(segLength*3)+1 + pos2] = CHSV(hue, 255, 255);
+ 
+  iter8_0++;
+
+  if (iter8_0 % 2 == 0) {
+    iter8_1++;
+  }
+}
+
+void waves()
+{
+  byte segCount = 4;
+  byte segLength = NUM_LEDS / segCount - 1;
+  
+  // Set background to black
+  fill_solid(leds, NUM_LEDS, 0);
+
+  // byte pos = map8(sin8_avr(iter8_0), 0, segLength);
+  byte pos2 = beatsin8(255, 0, segLength-1, 0, 0);
+  // byte pos2 = beatcubicwave8(255, 0, 100, 0, 0);
+
+  byte high = segLength-1;
+
+  byte sinPos = map8(sin8(iter8_0), 0, high);
+  byte cubicPos = map8(cubicwave8(iter8_0), 0, high);
+  byte triPos = map8(triwave8(iter8_0), 0, high);
+  byte quadPos = map8(quadwave8(iter8_0), 0, high);
+
+  
+  // byte testPos = map8(scale8(quadwave8(iter8_0), .5), 0, high); 
+  byte testPos = map8(quadwave8(iter8_1), 0, high);
+  
+
+  byte hue = map8(sin8(iter8_0), HUE_BLUE, HUE_RED);
+
+  
+
+  
+  
+  Serial.print(quadPos);
+  Serial.print(",");
+  Serial.println(pos2);
+
+
+  leds[segLength - pos2] = CHSV(hue, 255, 255);
+  leds[segLength+1 + pos2] = CHSV(hue, 255, 255);
+  leds[segLength*3 - pos2] = CHSV(hue, 255, 255);
+  leds[(segLength*3)+1 + pos2] = CHSV(hue, 255, 255);
+ 
+  iter8_0++;
+
+  if (iter8_0 % 2 == 0) {
+    iter8_1++;
+  }
+
+  /*******
+  // Change direction if at the end of segment
+  if (iter8_0 == 0) {
+    reverse = false;
+  }
+  else if (iter8_0 == segLength) {
+    reverse = true;
+  }
+  *******/
+  
+
+  /******
+  EVERY_N_MILLISECONDS(600) {
+    hueIndex += 30; // Change hue by 20
+  }
+  *******/
+
+  // Iterate from 8 to 0 - Backward arrow
+  // iter8_0 = iter8_0 == 0 ? segLength : iter8_0 - 1;
+
+  // Iterate from 0 to 8 - Forward arrow
+  //iter8_0 = (iter8_0 + 1) % (NUM_LEDS / segCount);
+}
+
+
+void diamond_slow()
+{
+  byte segCount = 4;
+  byte segLength = NUM_LEDS / segCount - 1;
+
+  // Set background to black
+  fill_solid(leds, NUM_LEDS, 0);
+
+  byte pos = map8(triwave8(iter8_0), 0, segLength);
+
+  leds[segLength - pos] = CHSV(hueIndex, 255, 255);
+  leds[segLength+1 + pos] = CHSV(hueIndex, 255, 255);
+  leds[segLength*3 - pos] = CHSV(hueIndex, 255, 255);
+  leds[(segLength*3)+1 + pos] = CHSV(hueIndex, 255, 255);
+
+  iter8_0++;
+
+  EVERY_N_MILLISECONDS(600) {
+    hueIndex += 30; // Change hue by 20
+  }
+}
+
+void fill_segment(byte seg_i, byte numSegs, CRGB c)
+{
+  byte segLength = NUM_LEDS / numSegs;
+  byte segStart = seg_i * segLength;
+
+  for (byte i = segStart; i < (segStart + segLength); i++) {
+    leds[i] = c;
+  }
+}
+
+void dotDotDash()
+{
+  // Break the led strip into 6 segments
+  // 18 per half
+  // 0-5, 6-11, 12-17
+  byte numSegs = 6;
+  byte dot = 3;
+  byte gap = 10;
+  byte dash = 16;
+  byte total = dot*2 + gap*2 + dash + gap;  // 2+4+3+2=11
+  CRGB dotColor, dashColor;
+
+  switch (selectedColorIdx) {
+    case 0:
+      dotColor = CRGB::Cyan;
+      dashColor = CRGB::Indigo;
+      break;
+    case 1:
+      dotColor = CRGB::Cyan;
+      dashColor = CRGB::Red;
+      break;
+    case 2:
+      dotColor = CRGB::Green;
+      dashColor = CRGB::Blue;
+      break;
+    case 3:
+      dotColor = CRGB::Green;
+      dashColor = CRGB::Magenta;
+      break;
+    case 4:
+      dotColor = CRGB::Yellow;
+      dashColor = CRGB::Blue;
+      break;
+    case 5:
+      dotColor = CRGB::Red;
+      dashColor = CRGB::Green;
+      break;
+    case 6:
+      dotColor = CRGB::White;
+      dashColor = CRGB::Blue;
+      break;
+  }
+  
+  fill_solid(leds, NUM_LEDS, 0);  // Set all to black
+
+  if (iter8_0 < dot) {
+    // Dot
+    fill_segment(1, numSegs, dotColor);
+    fill_segment(4, numSegs, dotColor);
+  }
+  else if (iter8_0 < (dot + gap)) {
+    // Gap
+    // Do nothing
+  }
+  else if (iter8_0 < (dot*2 + gap)) {
+    // Dot
+    fill_segment(1, numSegs, dotColor);
+    fill_segment(4, numSegs, dotColor);
+  }
+  else if (iter8_0 < (dot*2 + gap*2)) {
+    // Gap
+    // Do nothing
+  }
+  else if (iter8_0 < (dot*2 + gap*2 + dash)) {
+    // Dash
+    fill_segment(0, numSegs, dashColor);
+    fill_segment(2, numSegs, dashColor);
+    fill_segment(3, numSegs, dashColor);
+    fill_segment(5, numSegs, dashColor);
+  }
+
+  iter8_0++;
+  iter8_0 %= total;
+}
+
+void diamond()
+{
+  byte segCount = 4;
+  byte segLength = NUM_LEDS / segCount - 1;
+  
+  // Set background to black
+  fill_solid(leds, NUM_LEDS, 0);
+
+  // byte hue = map8(quadwave8(iter8_1), HUE_BLUE, HUE_RED); // Change hue back and forth between RED and BLUE
+  byte hue = hueIndex;
+
+  leds[segLength - iter8_0] = CHSV(hue, 255, 255);
+  leds[segLength+1 + iter8_0] = CHSV(hue, 255, 255);
+  leds[segLength*3 - iter8_0] = CHSV(hue, 255, 255);
+  leds[(segLength*3)+1 + iter8_0] = CHSV(hue, 255, 255);
+ 
+  // Change direction if at the end of segment
+  if (iter8_0 == 0) {
+    reverse = false;
+  }
+  else if (iter8_0 == segLength) {
+    reverse = true;
+  }
+  
+  if (reverse) {
+    iter8_0--;
+  }
+  else {
+    iter8_0++;
+  }
+
+  EVERY_N_MILLISECONDS(600) {
+    hueIndex += 30; // Change hue by 20
+  }
+
+  EVERY_N_MILLISECONDS(10) {
+    iter8_1++;
+  }
+}
+
+void arrow()
+{
+  byte segCount = 4;
+  byte segLength = NUM_LEDS / segCount - 1;
+  byte hue, hue1, hue2;
+  byte sat = 255;
+
+  switch (selectedColorIdx) {
+    case 0:
+      hue1 = HUE_RED;
+      hue2 = HUE_PINK;
+      break;
+    case 1:
+      hue1 = HUE_BLUE;
+      hue2 = HUE_ORANGE-10;
+      break;
+    case 2:
+      hue1 = HUE_PURPLE-10;
+      hue2 = 0;
+      sat = 0; // white
+      break;
+    case 3:
+      hue1 = HUE_RED;
+      hue2 = HUE_YELLOW;
+      break;
+    case 4:
+      hue1 = HUE_BLUE;
+      hue2 = HUE_GREEN;
+      break;
+    case 5:
+      hue1 = HUE_GREEN;
+      hue2 = 0;
+      sat = 0; // white
+      break;
+    case 6:
+      hue1 = iter8_1; // Rainbow
+      hue2 = hue1; // Rainbow
+      break;
+  }
+
+  // Flip the color back and forth every 5 cycles
+  hue = (hueIndex % 50 < 25) ? hue1 : hue2;
+  hueIndex++;
+
+  EVERY_N_MILLIS(20) {
+    iter8_1 += 10;  // increment rainbow color
+  }
+  
+  // Set background to black
+  fill_solid(leds, NUM_LEDS, 0);
+
+  leds[segLength - iter8_0] = CHSV(hue, sat, 255);
+  leds[segLength+1 + iter8_0] = CHSV(hue, sat, 255);
+  leds[segLength*3 - iter8_0] = CHSV(hue, sat, 255);
+  leds[(segLength*3)+1 + iter8_0] = CHSV(hue, sat, 255);
+ 
+  // Iterate from 8 to 0 - Backward arrow
+  iter8_0 = iter8_0 == 0 ? segLength : iter8_0 - 1;
+
+  // Iterate from 0 to 8 - Forward arrow
+  //iter8_0 = (iter8_0 + 1) % (NUM_LEDS / segCount);
+}
+
+void rainbowStrobe()
+{
+  byte s1 = 12;
+  byte s2 = 5;
+
+  if (iter8_0 < s1) {
+    fill_solid(leds, NUM_LEDS, CHSV(hueIndex, 255, 255));
+  }
+  else {
+    fill_solid(leds, NUM_LEDS, 0);
+  }
+
+  iter8_0++;
+  iter8_0 %= s1 + s2;
+
+  // Increment hue
+  EVERY_N_MILLIS(50) {
+    hueIndex++;
+  }
+}
+
+void colorFade()
+{  
+  byte hue;
+  byte minSat = 220;
+  byte maxSat = 255;
+  byte sat = beatsin8(30, minSat, maxSat, 0, 0);
+  byte speed = 5; // 1 or greater!!!! 1 is max speed. Cannot use 0 due to mode math
+
+  switch (selectedColorIdx) {
+    case 0:
+      hue = map8(quadwave8(iter8_0), HUE_RED, HUE_RED + 30);
+      break;
+    case 1:
+      hue = map8(quadwave8(iter8_0), HUE_AQUA, HUE_AQUA + 30);
+      break;
+    case 2:
+      hue = map8(quadwave8(iter8_0), HUE_GREEN, HUE_GREEN + 30);
+      break;
+    case 3:
+      hue = map8(quadwave8(iter8_0), HUE_BLUE, HUE_BLUE + 30);
+      break;
+    case 4:
+      hue = map8(quadwave8(iter8_0), HUE_BLUE, HUE_RED -1);
+      break;
+    case 5:
+      hue = iter8_0;
+      speed = 10;
+      sat = 255;
+      break;
+  }
+  
+  fill_solid(leds, NUM_LEDS, CHSV(hue, sat, 255));
+  
+  iter8_0 = iter8_1 % speed == 0 ? iter8_0 + 1 : iter8_0;  // increment hue every given number of cycles
+  iter8_1++;  // increment speed control
+}
+
+
+void zigzag()
+{
+  CRGB c, bg; // color and background color
+  byte bgBrightness = 70; // background brightness
+
+  switch (selectedColorIdx) {
+    case 0:
+      c = CRGB::Red;
+      bg = 0;
+      break;
+    case 1:
+      c = CRGB::Blue;
+      bg = 0;
+      break;
+    case 2:
+      c = CRGB::Green;
+      bg = 0;
+      break;
+    case 3:
+      c = CHSV(hueIndex, 255, 255);
+      bg = 0;
+      hueIndex = iter8_0 % 5 == 0 ? hueIndex + 1 : hueIndex;  // increment hue every 5 cycles
+      break;
+    case 4:
+      c = CRGB::Orange;
+      bg = CHSV(HUE_PURPLE, 255, bgBrightness);
+      break;
+    case 5:
+      c = CRGB::LimeGreen;
+      bg = CHSV(HUE_BLUE, 255, bgBrightness);
+      break;
+    case 6:
+      c = CRGB::DeepPink;
+      bg = CHSV(HUE_GREEN, 255, bgBrightness);
+      break;
+    case 7:
+      c = CRGB::White;
+      bg = CHSV(HUE_RED, 255, bgBrightness);
+      break;
+    case 8:
+      // Background is on the opposite side of the color wheel
+      c = CHSV(hueIndex, 255, 255);
+      bg = CHSV(hueIndex + 128, 255, bgBrightness);
+      hueIndex = iter8_0 % 10 == 0 ? hueIndex + 1 : hueIndex;  // increment hue every 10 cycles
+      break;
+  }
+  
+  // Set background color
+  fill_solid(leds, NUM_LEDS, bg);
+
+  leds[iter8_0] = c;
+  leds[NUM_LEDS-1 - iter8_0] = c;
+
+  // Change direction if at the end of segment
+  if (iter8_0 == 0) {
+    reverse = false;
+  }
+  else if (iter8_0 == (NUM_LEDS/2)-1) {
+    reverse = true;
+  }
+
+  if (reverse) {
+    iter8_0--;
+  }
+  else {
+    iter8_0++;
+  }
+}
+
+void zigzagCurvy()
+{  
+  CRGB c = CRGB::Red;
+  
+  // Set background to black
+  fill_solid(leds, NUM_LEDS, 0);
+
+  leds[iter8_0] = c;
+  leds[NUM_LEDS-1 - iter8_0] = c;
+
+  // Change direction if at the end of segment
+  if (iter8_0 == 0) {
+    reverse = false;
+  }
+  else if (iter8_0 == (NUM_LEDS/2)-1) {
+    reverse = true;
+  }
+
+  byte slowFactor = 3;
+
+  // if slow section, only change position every slowFactor number of cycles
+  if (iter8_0 < 3 || iter8_0 > 14) {
+    if (iter8_1 == slowFactor) {
+      if (reverse) {
+        iter8_0--;
+      }
+      else {
+        iter8_0++;
+      }
+    }
+    iter8_1 = (iter8_1 + 1) % (slowFactor+1);
+  }
+  else {
+    if (reverse) {
+      iter8_0--;
+    }
+    else {
+      iter8_0++;
+    }
+  }
+
+  
+  // Serial.println(iter8_0);
+
+  return;
+  
+  /*****************************
+  
+  
+  byte bpm = 30;
+  byte low_i = 0;
+  byte mid_i = (NUM_LEDS / 2) - 1;
+  byte high_i = NUM_LEDS - 1;
+  byte sinBeat = beatsin8(bpm, low_i, mid_i, 0, 0); // 0 - 17
+  // byte sinBeat2 = beatsin8(bpm, mid_i+1, high_i, 0, 0); // 18 - 35
+
+  CRGB c = CRGB::Red;
+
+  // Try not filling the background color in the immediate area near the ball of light
+  fill_solid(leds, NUM_LEDS, CRGB::Indigo);
+  
+
+  // leds[sinBeat] = CRGB::Orange;
+  // leds[high_i - sinBeat] = CRGB::Orange;
+
+  if (sinBeat > 0) {
+    leds[sinBeat-1] = c;
+    leds[high_i - sinBeat + 1] = c;
+  }
+
+  leds[sinBeat] = c;
+  leds[high_i - sinBeat] = c;
+
+  if (sinBeat < mid_i) {
+    leds[sinBeat+1] = c;
+    leds[high_i - sinBeat - 1] = c;
+  }
+
+
+  
+
+  // Try only fading the leds that are behind the ball of light
+  fadeToBlackBy(leds, NUM_LEDS, 10);
+  
+  // How do I fade the moving dot, but not the background?
+
+
+  FastLED.show();
+
+
+  **************************/
+}
 
 void showTestMode2(uint8_t c1Width, uint8_t c2Width, CRGB c1, CRGB c2)
 {
@@ -1116,7 +1832,7 @@ void showTestMode3(uint8_t c1Width, uint8_t c2Width, uint8_t c3Width, CRGB c1, C
   if (iter8_0 < c1Width) {
     fill_solid(leds, NUM_LEDS, c1);
   }
-  else if (iter8_0 < c2Width) {
+  else if (iter8_0 < c1Width + c2Width) {
     fill_solid(leds, NUM_LEDS, c2);
   }
   else {
@@ -1166,6 +1882,82 @@ void testMode(int option)
  * Mode: Tracer
  ******************************************************************************/ 
 void tracer(int option)
+{
+  #ifdef DEBUG_MEM
+    MEMORY_PRINT_HEAPSIZE;
+    // MEMORY_PRINT_STACKSIZE;
+    MEMORY_PRINT_FREERAM;
+    // MEMORY_PRINT_TOTALSIZE;
+    FREERAM_PRINT;
+  #endif
+
+  switch (option) {
+    case 0:
+      tracer2(CRGB::Red, CRGB::Cyan, 6, 3);
+      break;
+    case 1:
+      tracer2(CRGB::Blue, CRGB::Orange, 6, 3);
+      break;
+    case 2:
+      tracer2(CRGB::Indigo, CRGB::White, 6, 6);
+      break;
+    case 3:
+      tracer3(CRGB::Green, CRGB::Cyan, CRGB::Indigo, 6, 6, 6);
+      break;
+    case 4:
+      tracer3(CRGB::Blue, CRGB::Cyan, CRGB::Indigo, 6, 6, 6);
+      break;
+    case 5:
+      tracer3(CRGB::Red, CRGB::Orange, CRGB::Yellow, 8, 4, 1);
+      break;
+    case 6:
+      tracer3(CRGB::Red, CRGB::White, CRGB::Blue, 6, 6, 6);
+      break;
+    case 7:
+      tracer2(CRGB::Magenta, CRGB::White, 6, 3);
+      break;
+    case 8:
+      tracer2(CRGB::Blue, CRGB::Green, 10, 2);
+      break;
+    case 9:
+      tracer2(CRGB::Indigo, CRGB::Cyan, 10, 2);
+      break;
+  }
+}
+
+// Tracer with 2 colors
+void tracer2(uint32_t c1, uint32_t c2, uint8_t size1, uint8_t size2)
+{
+  if (iter8_0 < size1) {
+    fill_solid(leds, NUM_LEDS, c1);
+  }
+  else {
+    fill_solid(leds, NUM_LEDS, c2);
+  }
+
+  iter8_0++;
+  iter8_0 %= size1 + size2;
+}
+
+// Tracer with 3 colors
+void tracer3(uint32_t c1, uint32_t c2, uint32_t c3,
+  uint8_t size1, uint8_t size2, uint8_t size3)
+{
+  if (iter8_0 < size1) {
+    fill_solid(leds, NUM_LEDS, c1);
+  }
+  else if (iter8_0 < size1 + size2) {
+    fill_solid(leds, NUM_LEDS, c2);
+  }
+  else {
+    fill_solid(leds, NUM_LEDS, c3);
+  }
+
+  iter8_0++;
+  iter8_0 %= size1 + size2 + size3;
+}
+
+void tracer_old(int option)
 { 
   EVERY_N_MILLISECONDS(10) {
     iter8_0++;  // Used to cycle through the color components of each tracer color
@@ -1275,20 +2067,95 @@ void chase(uint8_t groupSize) {
  * Twinkle Animation
  **********************************************************/
 void twinkle(int option) {
-  CRGB color = getProgmemColor(option);
-  uint8_t chance = 5; // 10%
   
-  // Random chance that an LED will be lit
-  for (uint8_t i=0; i < NUM_LEDS; i++) {
-    if (random8(100) < chance) {
-      leds[i] = color;
+  // Color combinations
+  // Blue / Red
+  // Blue / White
+  
+  CRGB color1 = CRGB::Blue;
+  CRGB color2 = CRGB::Red;
+  
+  // 18 leds per side
+  
+  EVERY_N_MILLISECONDS(80) {
+
+    // Pick two random numbers betwen 0 and 16
+    uint8_t r0 = random8(17);
+    uint8_t r1 = random8(17);
+
+    // Set all LEDs to black
+    fill_solid(leds, NUM_LEDS, color1);
+
+    // Light only the randomly selected LED on both sides of the poi
+    leds[r0] = leds[r0+1] = leds[r1] = leds[r1+1] = color2;
+    //leds[i+1] = color2;
+    
+    uint8_t mid = NUM_LEDS / 2;
+
+    leds[mid+r0] = leds[mid+r0+1] = leds[mid+r1] = leds[mid+r1+1] = color2;
+    //leds[mid + i+1] = color2;
+  }
+}
+
+void twinkle2()
+{
+  byte speed = 3;
+  byte hue1, hue2;
+  byte sat1 = 255;
+  byte sat2 = 255;
+
+  switch (selectedColorIdx) {
+    case 0:
+      hue1 = HUE_RED;
+      hue2 = HUE_AQUA;
+      break;
+    case 1:
+      hue1 = HUE_BLUE;
+      hue2 = HUE_ORANGE-10;
+      break;
+    case 2:
+      hue1 = HUE_PURPLE-10;
+      hue2 = 0;
+      sat2 = 0; // white
+      break;
+    case 3:
+      hue1 = HUE_RED;
+      hue2 = HUE_YELLOW;
+      break;
+    case 4:
+      hue1 = HUE_BLUE;
+      hue2 = HUE_GREEN;
+      break;
+    case 5:
+      hue1 = HUE_GREEN;
+      hue2 = 0;
+      sat2 = 0; // white
+      break;
+    case 6:
+      hue1 = random8(); // Rainbow
+      hue2 = hue1; // Rainbow
+      break;
+  }
+  
+  blur1d(leds, NUM_LEDS, 5);
+  fadeToBlackBy(leds, NUM_LEDS, 100);
+  
+  // Limit speed of new twinkle creation
+  if (iter8_1 % speed == 0) {
+    byte pos = random8(NUM_LEDS / 2);
+    
+    // Alternate between colors
+    if (iter8_0 % 2 == 0) {
+      leds[pos] = leds[NUM_LEDS - pos] = CHSV(hue1, sat1, 255);
     }
     else {
-      leds[i] = 0;
+      leds[pos] = leds[NUM_LEDS - pos] = CHSV(hue2, sat2, 255);
     }
+
+    iter8_0++;
   }
 
-  FastLED.show();
+  iter8_1++;  // Increment speed limiter 
 }
 
 
@@ -1296,6 +2163,7 @@ void twinkle(int option) {
  * Mode: Palette Scroll
  * Scroll through a palette
  **********************************************************/
+/*********************  REPLACED BY COLOR SCROLL
 void paletteScroll(uint8_t paletteIdx)
 {
   uint8_t paletteIter;
@@ -1313,6 +2181,7 @@ void paletteScroll(uint8_t paletteIdx)
 
   FastLED.show();
 }
+***************************/
 
 
 /**********************************************************
@@ -1395,9 +2264,10 @@ void resetIndexesFlags()
   pat_i_1 = 0;
   pat_i_2 = 0;
   iter8_0 = 0;
+  iter8_1 = 0;
   patternChanged = true;
   patternComplete = false;
-  patternReverse = false;
+  reverse = false;
   hueIndex = 0;
 }
 
@@ -1517,7 +2387,9 @@ void delaySaveSettings(bool delaySave)
  ****************************************************************************************************/
 void saveSettings()
 {
-  Serial.println(F("Save Settings"));
+  #ifdef DEBUG
+    Serial.println(F("Save Settings"));
+  #endif
   
   saveMode();
   saveColor();
@@ -1618,7 +2490,7 @@ void checkBtnPress()
     }
   }
   // Waiting for the dbl-click btn hold to be released
-  else if (btnActionState = 5) {
+  else if (btnActionState == 5) {
     if (!btnPressed) {
       btnActionState = 0;   // Serial.println(F("S0")); // DEBUGGING
 
@@ -1643,7 +2515,9 @@ CRGB getColorFromPaletteByIndex(uint8_t palette_i, uint8_t palettePos, uint8_t b
     return CHSV(palettePos, 255, brightness);
   }
   else {
-    Serial.println(F("NO PALETTE SEL"));
+    #ifdef DEBUG
+      Serial.println(F("NO PALETTE SEL"));
+    #endif
     return CRGB::Red;
   }
 
@@ -1686,7 +2560,7 @@ void loop()
       }
     }
   } else {
-    showPattern();
+    show();
   }
 
   checkBtnPress();

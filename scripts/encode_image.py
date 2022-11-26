@@ -94,7 +94,7 @@ for w, img_filename in img_list:
 	else:		
 		# if not first image in list
 		if img_i > 0:
-		 	img_group_count += 1
+			img_group_count += 1
 		
 		# Print before next image pixel array
 		out_file.write(',')
