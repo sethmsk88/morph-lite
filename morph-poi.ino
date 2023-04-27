@@ -10,12 +10,12 @@
  * NOTE: UPDATE THE NUM_IMAGES CONSTANT WHEN THESE IMG DATA FILES ARE CHANGED
  *****************************************************************************/
 #include "img_data.h"
-#define DATA_PIN 10
+#define DATA_PIN 23
 #define BTN_PIN 9
 #define NUM_LEDS 36
 #define MAX_NUM_COLORS 3
 
-#define INCLUDE_IMAGES  // Include image modes
+//#define INCLUDE_IMAGES  // Include image modes
 //#define DEBUG  // Show debugging print statements
 // #define DEBUG_MEM
 
