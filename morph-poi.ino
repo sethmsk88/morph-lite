@@ -10,8 +10,16 @@
  * NOTE: UPDATE THE NUM_IMAGES CONSTANT WHEN THESE IMG DATA FILES ARE CHANGED
  *****************************************************************************/
 #include "img_data.h"
-#define DATA_PIN 10
-#define BTN_PIN 9
+
+//#define TESTING_WITH_BRAINBOX_STRIP // Comment this out when NOT TESTING
+#ifdef TESTING_WITH_BRAINBOX_STRIP
+  #define DATA_PIN 11 // BRAINBOX DATA PIN
+  #define BTN_PIN 8 // BRAINBOX CENTER BUTTON
+#else
+  #define DATA_PIN 10 // MORPH POI DATA PIN
+  #define BTN_PIN 9 // MORPH POI
+#endif
+
 #define NUM_LEDS 36
 #define MAX_NUM_COLORS 3
 
@@ -34,7 +42,7 @@ void initEEPROM(bool force = false);
  * GLOBAL VARIABLES
  *********************************************************************************/
 // Version number should be incremented each time an update is pushed
-const uint16_t VERSION = 6;
+const uint16_t VERSION = 7;
 
 
 /**
