@@ -20,7 +20,7 @@
   #define BTN_PIN 8 // BRAINBOX CENTER BUTTON
 #elif BOARD_TYPE == ESP32
   #define DATA_PIN 23
-  #define BTN_PIN 9
+  #define BTN_PIN 26
 #else
   #define DATA_PIN 10 // MORPH POI DATA PIN
   #define BTN_PIN 9 // MORPH POI
