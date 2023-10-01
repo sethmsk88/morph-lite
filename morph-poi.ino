@@ -2,7 +2,7 @@
  * Project: Morph Poi
  *****************************************************************************/
 #include <FastLED.h>
-#include <EEPROM.h>
+// #include <EEPROM.h>
 // #include <MemoryUsage.h>
 
 /*****************************************************************************
@@ -15,20 +15,22 @@
 #define NUM_LEDS 36
 #define MAX_NUM_COLORS 3
 
-//#define INCLUDE_IMAGES  // Include image modes
+#define BOARD_TYPE ESP32
+#define INCLUDE_IMAGES false  // Include image modes
 //#define DEBUG  // Show debugging print statements
 // #define DEBUG_MEM
 
 
-// #define NUM_IMAGES 14  // UPDATE THIS NUMBER IF THE IMG DATA HEADER FILES CHANGE
+#define NUM_IMAGES 14  // UPDATE THIS NUMBER IF THE IMG DATA HEADER FILES CHANGE
 
 /*********************************************************************************
  * FUNCTION PROTOTYPES
  *********************************************************************************/
-void initEEPROM(bool force = false);
+#if BOARD_TYPE == ARDUINO
+  void initEEPROM(bool force = false);
+#endif
 CRGB getColorFromPaletteByIndex(uint8_t palette_i, uint8_t palettePos, uint8_t brightness = 255, TBlendType blendType = LINEARBLEND);
 void delaySaveSettings(bool delaySave = false);
-void initEEPROM(bool force = false);
 
 /*********************************************************************************
  * GLOBAL VARIABLES
@@ -144,7 +146,7 @@ bool loopColors = false;
 bool patternChanged = true;
 bool patternComplete = false; // used when a pattern should only show once
 bool offMode = false; // Whether or not the selected pattern index is the OFF pattern (i.e. -1)
-bool reverse = false;
+bool reverseDirection = false;
 bool autoCycle = false;
 bool btnLockMode = false;
 bool displayAlertFlag = false;
@@ -184,7 +186,9 @@ void setup() {
 
   setupModes();
 
-  initEEPROM(); // Resets EEPROM saved values when version number changes
+  #if BOARD_TYPE == ARDUINO
+    initEEPROM(); // Resets EEPROM saved values when version number changes
+  #endif
   loadSavedSettings();
 
   FastLED.addLeds<WS2812, DATA_PIN, GRB>(leds, NUM_LEDS);
@@ -259,18 +263,20 @@ void setupModes()
  * version number hasn't changed.
  ***************************************************************************/
 void initEEPROM(bool force) {  
-  uint16_t savedVersion = getSaved16(VERSION_ADDR);
-  
-  // If version has changed, save new version number, and re-initialize saved addresses
-  if (force == true || VERSION != savedVersion) {
-    // Save new version number in EEPROM
-    setSaved16(VERSION_ADDR, VERSION);
+  #if BOARD_TYPE == ARDUINO
+    uint16_t savedVersion = getSaved16(VERSION_ADDR);
     
-    // Do NOT re-initialize the version number memory addresses (i.e. the last 2 bytes in EEPROM)
-    for (int i=0; i <= 1023 - 2; i++) {
-      EEPROM.update(i, UNSET_EEPROM_VAL);
+    // If version has changed, save new version number, and re-initialize saved addresses
+    if (force == true || VERSION != savedVersion) {
+      // Save new version number in EEPROM
+      setSaved16(VERSION_ADDR, VERSION);
+      
+      // Do NOT re-initialize the version number memory addresses (i.e. the last 2 bytes in EEPROM)
+      for (int i=0; i <= 1023 - 2; i++) {
+        EEPROM.update(i, UNSET_EEPROM_VAL);
+      }
     }
-  }
+  #endif
 }
 
 void setColor(uint8_t r, uint8_t g, uint8_t b)
@@ -310,9 +316,11 @@ void displayAlert(bool reset)
  * NOTE: 16-bit values are saved in big-endian order
  *******************************************************/ 
 void setSaved16(uint16_t addr, uint16_t val)
-{  
-  EEPROM.update(addr, (uint8_t)(val >> 8));
-  EEPROM.update(addr + 1, (uint8_t)val);
+{
+  #if BOARD_TYPE == ARDUINO
+    EEPROM.update(addr, (uint8_t)(val >> 8));
+    EEPROM.update(addr + 1, (uint8_t)val);
+  #endif
 }
 
 
@@ -322,10 +330,16 @@ void setSaved16(uint16_t addr, uint16_t val)
  *******************************************************/ 
 uint16_t getSaved16(uint16_t addr)
 {
-  if (addr > 1023 - 1) {
-    return 0; // ERROR VALUE
-  }
-  return ((uint16_t)EEPROM.read(addr) << 8) + EEPROM.read(addr + 1);
+  #if BOARD_TYPE == ARDUINO
+    if (addr > 1023 - 1) {
+      return 0; // ERROR VALUE
+    }
+    
+    return ((uint16_t)EEPROM.read(addr) << 8) + EEPROM.read(addr + 1);
+  #else
+    Serial.println(F("EEPROM disabled"));
+    return 0;
+  #endif
 }
 
 
@@ -353,7 +367,7 @@ void loadSavedSettings()
 
   // Set brightness
   brightness = getSavedBrightness();
-  FastLED.setBrightness(gamma(brightness));
+  FastLED.setBrightness(getGamma(brightness));
 
   #ifdef DEBUG
     debug_currentSettings();
@@ -366,7 +380,9 @@ void loadSavedSettings()
  *******************************************************/
 void saveMode()
 {
-  EEPROM.update(LAST_PATTERN_ADDR + PATTERN_OFFSET, (uint8_t)selectedModeIdx);
+  #if BOARD_TYPE == ARDUINO
+    EEPROM.update(LAST_PATTERN_ADDR + PATTERN_OFFSET, (uint8_t)selectedModeIdx);
+  #endif
 }
 
 
@@ -375,7 +391,9 @@ void saveMode()
  *******************************************************/
 void saveColor()
 {
-  EEPROM.update(LAST_PATTERN_ADDR + COLOR_OFFSET, (uint8_t)selectedColorIdx);
+  #if BOARD_TYPE == ARDUINO
+    EEPROM.update(LAST_PATTERN_ADDR + COLOR_OFFSET, (uint8_t)selectedColorIdx);
+  #endif
 }
 
 
@@ -384,7 +402,9 @@ void saveColor()
  *******************************************************/
 void saveBrightness()
 {
-  EEPROM.update(BRIGHTNESS_SAVED_ADDR, brightness);
+  #if BOARD_TYPE == ARDUINO
+    EEPROM.update(BRIGHTNESS_SAVED_ADDR, brightness);
+  #endif
 }
 
 
@@ -393,12 +413,17 @@ void saveBrightness()
  *******************************************************/
 uint8_t getSavedMode()
 {
-  if (EEPROM.read(LAST_PATTERN_ADDR + PATTERN_OFFSET) != UNSET_EEPROM_VAL) {    
-    return EEPROM.read(LAST_PATTERN_ADDR + PATTERN_OFFSET);
-  }
-  else {
-    return ModeName::COLOR_SCROLL;
-  }
+  #if BOARD_TYPE == ARDUINO
+    if (EEPROM.read(LAST_PATTERN_ADDR + PATTERN_OFFSET) != UNSET_EEPROM_VAL) {    
+      return EEPROM.read(LAST_PATTERN_ADDR + PATTERN_OFFSET);
+    }
+    else {
+      return ModeName::COLOR_SCROLL;
+    }
+  #else
+    Serial.println(F("EEPROM disabled"));
+    return 0;
+  #endif
   
 }
 
@@ -408,12 +433,17 @@ uint8_t getSavedMode()
  *******************************************************/
 uint8_t getSavedColor()
 {
-  if (EEPROM.read(LAST_PATTERN_ADDR + COLOR_OFFSET) != UNSET_EEPROM_VAL) {    
-    return EEPROM.read(LAST_PATTERN_ADDR + COLOR_OFFSET);
-  }
-  else {
-    return 0; // Default color index
-  }
+  #if BOARD_TYPE == ARDUINO
+    if (EEPROM.read(LAST_PATTERN_ADDR + COLOR_OFFSET) != UNSET_EEPROM_VAL) {    
+      return EEPROM.read(LAST_PATTERN_ADDR + COLOR_OFFSET);
+    }
+    else {
+      return 0; // Default color index
+    }
+  #else
+    Serial.println(F("EEPROM disabled"));
+    return 0;
+  #endif
 }
 
 
@@ -421,16 +451,20 @@ uint8_t getSavedColor()
  * Get saved brightness from EEPROM
  *******************************************************/
 uint8_t getSavedBrightness()
-{
+{  
   uint8_t defaultBrightness = 61;
-  
-  // Load brightness setting if it has previously been saved
-  if (EEPROM.read(BRIGHTNESS_SAVED_ADDR) != UNSET_EEPROM_VAL) {
-    return EEPROM.read(BRIGHTNESS_SAVED_ADDR);
-  }
-  else {
+
+  #if BOARD_TYPE == ARDUINO
+    // Load brightness setting if it has previously been saved
+    if (EEPROM.read(BRIGHTNESS_SAVED_ADDR) != UNSET_EEPROM_VAL) {
+      return EEPROM.read(BRIGHTNESS_SAVED_ADDR);
+    }
+    else {
+      return defaultBrightness;
+    }
+  #else
     return defaultBrightness;
-  }
+  #endif
 }
 
 
@@ -476,7 +510,7 @@ void changeBrightness(bool changeDirection)
     brightness = brightness > maxBrightness ? maxBrightness : brightness;
     brightness = brightness < minBrightness ? minBrightness : brightness;
 
-    FastLED.setBrightness(gamma(brightness));
+    FastLED.setBrightness(getGamma(brightness));
 
     Serial.println(brightness);
 
@@ -583,7 +617,7 @@ void show()
       arrow();
       break;
     case ModeName::IMAGE:
-      #ifdef INCLUDE_IMAGES
+      #if INCLUDE_IMAGES == true
         showImage(selectedColorIdx);
       #endif
       break;
@@ -952,7 +986,7 @@ void demo2()
 void demo3()
 {
   if (selectedColorIdx < modes[ModeName::TEST].numColors) {
-    #ifdef INCLUDE_IMAGES
+    #if INCLUDE_IMAGES == true
       showImage(selectedColorIdx);
     #endif
   }
@@ -1355,10 +1389,10 @@ void waves()
   /*******
   // Change direction if at the end of segment
   if (iter8_0 == 0) {
-    reverse = false;
+    reverseDirection = false;
   }
   else if (iter8_0 == segLength) {
-    reverse = true;
+    reverseDirection = true;
   }
   *******/
   
@@ -1502,13 +1536,13 @@ void diamond()
  
   // Change direction if at the end of segment
   if (iter8_0 == 0) {
-    reverse = false;
+    reverseDirection = false;
   }
   else if (iter8_0 == segLength) {
-    reverse = true;
+    reverseDirection = true;
   }
   
-  if (reverse) {
+  if (reverseDirection) {
     iter8_0--;
   }
   else {
@@ -1701,13 +1735,13 @@ void zigzag()
 
   // Change direction if at the end of segment
   if (iter8_0 == 0) {
-    reverse = false;
+    reverseDirection = false;
   }
   else if (iter8_0 == (NUM_LEDS/2)-1) {
-    reverse = true;
+    reverseDirection = true;
   }
 
-  if (reverse) {
+  if (reverseDirection) {
     iter8_0--;
   }
   else {
@@ -1727,10 +1761,10 @@ void zigzagCurvy()
 
   // Change direction if at the end of segment
   if (iter8_0 == 0) {
-    reverse = false;
+    reverseDirection = false;
   }
   else if (iter8_0 == (NUM_LEDS/2)-1) {
-    reverse = true;
+    reverseDirection = true;
   }
 
   byte slowFactor = 3;
@@ -1738,7 +1772,7 @@ void zigzagCurvy()
   // if slow section, only change position every slowFactor number of cycles
   if (iter8_0 < 3 || iter8_0 > 14) {
     if (iter8_1 == slowFactor) {
-      if (reverse) {
+      if (reverseDirection) {
         iter8_0--;
       }
       else {
@@ -1748,7 +1782,7 @@ void zigzagCurvy()
     iter8_1 = (iter8_1 + 1) % (slowFactor+1);
   }
   else {
-    if (reverse) {
+    if (reverseDirection) {
       iter8_0--;
     }
     else {
@@ -2235,7 +2269,7 @@ void alertUser(uint32_t color, uint8_t numFlashes, uint16_t midDelay, uint16_t e
 {
   // Set alert brightness
   uint8_t saveBrightness = brightness;  // Save current brightness
-  FastLED.setBrightness(gamma(120)); // Set brightness to default brightness level
+  FastLED.setBrightness(getGamma(120)); // Set brightness to default brightness level
   
   for (uint8_t i=0; i < numFlashes; i++) {
     fill_solid(leds, NUM_LEDS, 0);
@@ -2251,7 +2285,7 @@ void alertUser(uint32_t color, uint8_t numFlashes, uint16_t midDelay, uint16_t e
   FastLED.show();
 
   // Set brightness back to its previous value
-  FastLED.setBrightness(gamma(saveBrightness)); // Set brightness to default dim value
+  FastLED.setBrightness(getGamma(saveBrightness)); // Set brightness to default dim value
 }
 
 
@@ -2267,7 +2301,7 @@ void resetIndexesFlags()
   iter8_1 = 0;
   patternChanged = true;
   patternComplete = false;
-  reverse = false;
+  reverseDirection = false;
   hueIndex = 0;
 }
 
@@ -2539,7 +2573,7 @@ void fadeAll() {
 /**********************************************************
  * Apply gamma correction to a color value
  **********************************************************/
-uint8_t gamma(uint8_t val)
+uint8_t getGamma(uint8_t val)
 {
   return uint8_t(pow(double(val) / 255.0, 2.7) * 255.0 + 0.5);
 }
