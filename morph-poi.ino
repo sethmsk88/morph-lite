@@ -733,8 +733,17 @@ void nextMode()
  **/
 void nextColorInMode(bool userChange)
 {
-  // Go to next color index
-  selectedColorIdx = (selectedColorIdx + 1) % modes[selectedModeIdx].numColors;
+  // If user clicked next pattern/color while in a demo mode
+  if (userChange && isDemoMode(selectedModeIdx)) {
+    // TODO: Reset autoplay timer to allow user to sync poi
+
+    // Go to first pattern/color in mode
+    selectedColorIdx = 0;
+  }
+  else {
+    // Go to next color index
+    selectedColorIdx = (selectedColorIdx + 1) % modes[selectedModeIdx].numColors;
+  }
 
   /****
   // if the color index was changed by the user manually
