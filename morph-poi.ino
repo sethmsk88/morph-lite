@@ -1383,15 +1383,12 @@ void waves()
   
 
   byte hue = map8(sin8(iter8_0), HUE_BLUE, HUE_RED);
-
   
-
-  
-  
+  /**
   Serial.print(quadPos);
   Serial.print(",");
   Serial.println(pos2);
-
+  **/
 
   leds[segLength - pos2] = CHSV(hue, 255, 255);
   leds[segLength+1 + pos2] = CHSV(hue, 255, 255);
