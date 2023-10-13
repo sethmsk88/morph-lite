@@ -11,8 +11,16 @@
  *****************************************************************************/
 #include "img_data.h"
 
-//#define TESTING_WITH_BRAINBOX_STRIP // Comment this out when NOT TESTING
-#ifdef TESTING_WITH_BRAINBOX_STRIP
+#define TESTING_WITH_BRAINBOX_STRIP true
+#define BOARD_TYPE ARDUINO
+#define INCLUDE_IMAGES true  // Include image modes
+
+#if BOARD_TYPE == ARDUINO
+  #include <EEPROM.h>
+#endif
+
+// Pin numbers
+#if TESTING_WITH_BRAINBOX_STRIP == true
   #define DATA_PIN 11 // BRAINBOX DATA PIN
   #define BTN_PIN 8 // BRAINBOX CENTER BUTTON
 #else
@@ -23,7 +31,6 @@
 #define NUM_LEDS 36
 #define MAX_NUM_COLORS 3
 
-#define INCLUDE_IMAGES  // Include image modes
 //#define DEBUG  // Show debugging print statements
 // #define DEBUG_MEM
 
@@ -591,7 +598,7 @@ void show()
       arrow();
       break;
     case ModeName::IMAGE:
-      #ifdef INCLUDE_IMAGES
+      #if INCLUDE_IMAGES == true
         showImage(selectedColorIdx);
       #endif
       break;
@@ -763,6 +770,18 @@ void loopingAnimation()
   delay(500);
 }
 
+
+/**
+ * Load Home Mode settings as well as the
+ * autoplay interval if it has previously been saved.
+ */ 
+void loadHomeMode()
+{
+  resetIndexesFlags();
+  loopColors = false;
+  selectedModeIdx = ModeName::COLOR_SCROLL; // Home pattern
+  selectedColorIdx = 0;
+}
 
 
 
@@ -960,7 +979,7 @@ void demo2()
 void demo3()
 {
   if (selectedColorIdx < modes[ModeName::TEST].numColors) {
-    #ifdef INCLUDE_IMAGES
+    #if INCLUDE_IMAGES == true
       showImage(selectedColorIdx);
     #endif
   }
@@ -2334,6 +2353,7 @@ void btnAction(bool hold = false, bool dblClick = false, bool btnHoldActionCompl
   if (hold && dblClick) {
     if (!btnHoldActionComplete) {
       // First Dbl-click hold
+      loadHomeMode();
     }
     else {
       // Dbl-click hold
@@ -2414,6 +2434,7 @@ void checkBtnPress()
   static uint32_t btnPressStartTime = 0;  // initialize to small meaningless value, just in case
   static bool btnHoldActionComplete = false;  // whether or not btn hold action has been completed
   const uint16_t btnHoldTimeout = 1000; // Number of ms a button must be held before it is considered a button hold
+  const uint16_t btnDblClickHoldTimeout = 1500;
   const uint16_t dblClickTimeout = 250;  // Time(ms) to wait on double click before performing single click action
   // uint16_t tripleClickTimeout = 400;  // Time(ms) to wait on triple click before performing double click action
   // uint16_t multiBtnDblClickTimeout = 500; // Time(ms) to wait on a multi-button double click before performing single click action
@@ -2470,7 +2491,7 @@ void checkBtnPress()
   }
   else if (btnActionState == 3) {
     // Waiting for dbl click hold timeout
-    if (btnPressed && (now > btnPressStartTime + btnHoldTimeout)) {
+    if (btnPressed && (now > btnPressStartTime + btnDblClickHoldTimeout)) {
       // ACTION: Double-click Hold
       btnAction(true, true);
       btnActionState = 5;   // Serial.println(F("S5")); // DEBUGGING
