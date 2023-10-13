@@ -12,7 +12,7 @@
 
 #define TESTING_WITH_BRAINBOX_STRIP false
 #define BOARD_TYPE ESP32
-#define INCLUDE_IMAGES false  // Include image modes
+#define INCLUDE_IMAGES true  // Include image modes
 
 #if BOARD_TYPE == ARDUINO
   #include <EEPROM.h>
@@ -34,9 +34,6 @@
 
 //#define DEBUG  // Show debugging print statements
 // #define DEBUG_MEM
-
-
-#define NUM_IMAGES 14  // UPDATE THIS NUMBER IF THE IMG DATA HEADER FILES CHANGE
 
 /*********************************************************************************
  * FUNCTION PROTOTYPES
@@ -213,12 +210,6 @@ void setup() {
   pinMode(BTN_PIN, INPUT_PULLUP);
 
   randomSeed(analogRead(0)); // seed random number generator for functions that need it
-
-  // FOR TESTING - Set mode and option
-  #ifdef DEBUG
-    // selectedModeIdx = ModeName::ARROW;
-    // selectedColorIdx = 0;
-  #endif
 }
 
 void setupModes()
