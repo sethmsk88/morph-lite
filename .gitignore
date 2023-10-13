@@ -8,3 +8,4 @@ scripts/*.exe
 scripts/*.spec
 *.jfif
 *.pdf
+builds/*
