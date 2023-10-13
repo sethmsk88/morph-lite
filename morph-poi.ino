@@ -175,7 +175,7 @@ uint8_t btnActionVal = 0;
 // Timers
 uint32_t sharedTimer = 0;
 uint32_t displayAlertTimer = 0;
-uint32_t patternTimer = 0;  // Used for empty playlists
+uint32_t timeElapsed = 0;  // Used for empty playlists
 uint32_t saveSettingsTimer; // used by the delaySave function
 
 // Configurations
@@ -369,7 +369,13 @@ void loadSavedSettings()
   selectedColorIdx = getSavedColor();
 
   // Activate looping if loading a Demo mode
-  loopColors = isDemoMode(selectedModeIdx) ? true : false;
+  if (isDemoMode(selectedModeIdx)) {
+    loopColors = true;
+    startTimer(); // Start autoplay timer
+  }
+  else {
+    loopColors = false;
+  }
 
   // Set brightness
   brightness = getSavedBrightness();
@@ -664,6 +670,13 @@ void show()
   FastLED.show();
 }
 
+// Reset autoplay timer
+void startTimer()
+{
+  timeElapsed = millis();
+}
+
+
 bool isDemoMode(int modeIdx)
 {
   switch (modeIdx) {
@@ -715,6 +728,7 @@ void nextMode()
   if (isDemoMode(selectedModeIdx)) {
     loopColors = true;
     showDemoAnimation(selectedModeIdx);
+    startTimer(); // Start autoplay timer
   }
   else {
     loopColors = false;
@@ -735,7 +749,8 @@ void nextColorInMode(bool userChange)
 {
   // If user clicked next pattern/color while in a demo mode
   if (userChange && isDemoMode(selectedModeIdx)) {
-    // TODO: Reset autoplay timer to allow user to sync poi
+    // Reset autoplay timer to allow user to sync poi
+    startTimer();
 
     // Go to first pattern/color in mode
     selectedColorIdx = 0;
@@ -2609,6 +2624,8 @@ uint8_t getGamma(uint8_t val)
  ********************************************************/
 void loop()
 {
+  const uint16_t loopMilliseconds = 7000; // Timeout for autoplay
+  
   // Displaying an alert overrides showing a pattern
   if (displayAlertFlag) {
     // Display alerts for 1 second
@@ -2625,12 +2642,15 @@ void loop()
 
   checkBtnPress();
 
-  const uint8_t loopSeconds = 7;
-  EVERY_N_SECONDS(loopSeconds) {
-    if (loopColors) {
-      nextColorInMode(false);
-      delaySaveSettings(true);
-    }
+  // If autoplay time has passed
+  // insert a small 300ms time delay here so this doesn't trigger right after it was just triggered
+  if (loopColors
+    && (millis() - timeElapsed > loopMilliseconds)
+    && (millis() - timeElapsed > 300))
+  {
+    startTimer();
+    nextColorInMode(false);
+    delaySaveSettings(true);
   }
 
   // Check for any delayed saves
