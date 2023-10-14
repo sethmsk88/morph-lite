@@ -14,80 +14,30 @@
 
 ## Patterns / Modes
 1. Group 1 - Color Scroll
-..1. 
-..1. 
-..1. 
-..1. 
-..1. 
-1. Group 2 - Solid Colors
-..1. 
-..1. 
-..1. 
-..1. 
-..1. 
-1. Group 3 - Color Fade
-..1. 
-..1. 
-..1. 
-..1. 
-..1. 
-1. Group 4 - Tracer
-..1. 
-..1. 
-..1. 
-..1. 
-..1. 
-1. Group 3 - Strobe
-..1. 
-..1. 
-..1. 
-..1. 
-..1. 
-1. Group 3 - Dot Dot Dash
-..1. 
-..1. 
-..1. 
-..1. 
-..1. 
-1. Group 3 - Zigzag
-..1. 
-..1. 
-..1. 
-..1. 
-..1. 
-1. Group 3 - Arrow
-..1. 
-..1. 
-..1. 
-..1. 
-..1. 
-1. Group 3 - Image
-..1. 
-..1. 
-..1. 
-..1. 
-..1. 
-1. Group 3 - Test
-..1. 
-..1. 
-..1. 
-..1. 
-..1. 
-1. Group 3 - Demo 1
-..1. 
-..1. 
-..1. 
-..1. 
-..1. 
-1. Group 3 - Demo 2
-..1. 
-..1. 
-..1. 
-..1. 
-..1. 
-1. Group 3 - Demo 3
-..1. 
-..1. 
-..1. 
-..1. 
-..1. 
+   1. Item 1
+1. Group 2 - Images
+   1. Item 1
+1. Group 3 - Tracer
+   1. Item 1
+1. Group 4 - Strobe
+   1. Item 1
+1. Group 5 - Dot Dot Dash
+   1. Item 1
+1. Group 6 - Zigzag
+   1. Item 1
+1. Group 7 - Arrow
+   1. Item 1
+1. Group 8 - Test
+   1. Item 1
+1. Group 9 - Color Fade
+   1. Item 1
+1. Group 10 - Solid Colors
+   1. Item 1
+1. Group 11 - Demo 1
+   1. Images - All
+   2. Test - All
+1. Group 12 - Demo 2
+   1. Strobe - All
+1. Group 13 - Demo 3
+   1. Color Scroll - All Colors
+   2. Solid Colors - All Colors
