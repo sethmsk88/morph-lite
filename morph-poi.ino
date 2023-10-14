@@ -57,16 +57,16 @@ const uint16_t VERSION = 7;
  */
 enum ModeName {
   COLOR_SCROLL,
-  SOLID,
-  COLOR_FADE,
+  IMAGE,
   TRACER,
   STROBE_MODES,
   DOTDOTDASH,
   ZIGZAG,  
-  // TWINKLE,
   ARROW,
-  IMAGE,
   TEST,
+  COLOR_FADE,
+  SOLID,
+  // TWINKLE,
   DEMO1,
   DEMO2,
   DEMO3,
@@ -212,6 +212,8 @@ void setup() {
   randomSeed(analogRead(0)); // seed random number generator for functions that need it
 }
 
+
+// Configure the number of patterns/colors available in each mode
 void setupModes()
 {
   modes[ModeName::COLOR_SCROLL].modeName = ModeName::COLOR_SCROLL;
@@ -249,16 +251,16 @@ void setupModes()
   modes[ModeName::TEST].numColors = 7;
 
   modes[ModeName::DEMO1].modeName = ModeName::DEMO1;
-  modes[ModeName::DEMO1].numColors = modes[ModeName::COLOR_SCROLL].numColors
-    + modes[ModeName::SOLID].numColors;
-
+  modes[ModeName::DEMO1].numColors = modes[ModeName::IMAGE].numColors
+    + modes[ModeName::TEST].numColors;
+  
   modes[ModeName::DEMO2].modeName = ModeName::DEMO2;
   modes[ModeName::DEMO2].numColors = modes[ModeName::STROBE_MODES].numColors;
     // + modes[ModeName::TWINKLE].numColors;
 
   modes[ModeName::DEMO3].modeName = ModeName::DEMO3;
-  modes[ModeName::DEMO3].numColors = modes[ModeName::IMAGE].numColors
-    + modes[ModeName::TEST].numColors;
+  modes[ModeName::DEMO3].numColors = modes[ModeName::COLOR_SCROLL].numColors
+    + modes[ModeName::SOLID].numColors;
 }
 
 
@@ -1003,17 +1005,20 @@ void colorShift(int option)
 ******************/
 
 
+// Demo 1 - Images and Test patterns
 void demo1()
 {
-  if (selectedColorIdx < modes[ModeName::COLOR_SCROLL].numColors) {
-    colorScroll();
+  if (selectedColorIdx < modes[ModeName::TEST].numColors) {
+    #if INCLUDE_IMAGES == true
+      showImage(selectedColorIdx);
+    #endif
   }
   else {
-    solid(selectedColorIdx - modes[ModeName::COLOR_SCROLL].numColors);
+    testMode(selectedColorIdx - modes[ModeName::IMAGE].numColors);
   }
 }
 
-
+// Demo 2 - Strobe patterns
 void demo2()
 {
   if (selectedColorIdx < modes[ModeName::STROBE_MODES].numColors) {
@@ -1024,16 +1029,14 @@ void demo2()
   }
 }
 
-
+// Demo 3 - Color Scroll and Solid Colors
 void demo3()
 {
-  if (selectedColorIdx < modes[ModeName::TEST].numColors) {
-    #if INCLUDE_IMAGES == true
-      showImage(selectedColorIdx);
-    #endif
+  if (selectedColorIdx < modes[ModeName::COLOR_SCROLL].numColors) {
+    colorScroll();
   }
   else {
-    testMode(selectedColorIdx - modes[ModeName::IMAGE].numColors);
+    solid(selectedColorIdx - modes[ModeName::COLOR_SCROLL].numColors);
   }
 }
 
