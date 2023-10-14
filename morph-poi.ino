@@ -10,8 +10,8 @@
  *****************************************************************************/
 #include "img_data.h"
 
-#define TESTING_WITH_BRAINBOX_STRIP true
-#define BOARD_TYPE ARDUINO
+#define TESTING_WITH_BRAINBOX_STRIP false  // True when testing with Arduino Brainbox
+#define BOARD_TYPE ARDUINO  // ESP32 or ARDUINO
 #define INCLUDE_IMAGES true  // Include image modes
 
 #if BOARD_TYPE == ARDUINO
