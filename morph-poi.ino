@@ -1199,7 +1199,7 @@ void solid(int option)
   byte hue;
   bool white = false;
 
-  switch (selectedColorIdx) {
+  switch (option) {
     case 0:
       hue = HUE_RED;
       break;
