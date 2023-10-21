@@ -63,10 +63,10 @@ enum ModeName {
   DOTDOTDASH,
   ZIGZAG,  
   ARROW,
+  TWINKLE,
   TEST,
   COLOR_FADE,
   SOLID,
-  // TWINKLE,
   DEMO1,
   DEMO2,
   DEMO3,
@@ -237,9 +237,8 @@ void setupModes()
   modes[ModeName::ZIGZAG].modeName = ModeName::ZIGZAG;
   modes[ModeName::ZIGZAG].numColors = 9;
 
-  // modes[ModeName::TWINKLE].modeName = ModeName::TWINKLE;
-  // modes[ModeName::TWINKLE].numColors = 7; 
-  // modes[ModeName::TWINKLE].numColors = sizeof(COLORS) / sizeof(*COLORS);
+  modes[ModeName::TWINKLE].modeName = ModeName::TWINKLE;
+  modes[ModeName::TWINKLE].numColors = 7; 
   
   modes[ModeName::ARROW].modeName = ModeName::ARROW;
   modes[ModeName::ARROW].numColors = 7;
@@ -620,14 +619,10 @@ void show()
     case ModeName::ZIGZAG:
       zigzag();
       break;
-    /*
     case ModeName::TWINKLE:
-      // twinkle(selectedColorIdx);
-      twinkle2();
+      twinkle2(selectedColorIdx);
       break;
-      */
     case ModeName::ARROW:
-      // twinkle(selectedColorIdx);
       arrow();
       break;
     case ModeName::IMAGE:
@@ -1336,9 +1331,6 @@ void testMode(int option)
       break;
     case 6:
       dotDotDash();
-      break;
-    case 7:
-      twinklePalette();
       break;
   }
 }
@@ -2072,14 +2064,14 @@ void twinkle(int option) {
   }
 }
 
-void twinkle2()
+void twinkle2(int option)
 {
   byte speed = 3;
   byte hue1, hue2;
   byte sat1 = 255;
   byte sat2 = 255;
 
-  switch (selectedColorIdx) {
+  switch (option) {
     case 0:
       hue1 = HUE_RED;
       hue2 = HUE_AQUA;
@@ -2119,12 +2111,15 @@ void twinkle2()
   if (iter8_1 % speed == 0) {
     byte pos = random8(NUM_LEDS / 2);
     
+        leds[pos] = getColorFromPaletteByIndex(0, random8());
+        leds[(pos+1) % (NUM_LEDS / 2)] = getColorFromPaletteByIndex(0, random8());
+
     // Alternate between colors
     if (iter8_0 % 2 == 0) {
-      leds[pos] = leds[NUM_LEDS - pos] = CHSV(hue1, sat1, 255);
+      leds[pos] = leds[NUM_LEDS - pos] = leds[(pos+1) % (NUM_LEDS / 2)] = CHSV(hue1, sat1, 255);
     }
     else {
-      leds[pos] = leds[NUM_LEDS - pos] = CHSV(hue2, sat2, 255);
+      leds[pos] = leds[NUM_LEDS - pos] = leds[(pos+1) % (NUM_LEDS / 2)] = CHSV(hue2, sat2, 255);
     }
 
     iter8_0++;
@@ -2142,7 +2137,9 @@ void twinklePalette()
 {
     EVERY_N_MILLISECONDS(10) {
         // Set one random LED to a random color from a palette
-        leds[random8(0, NUM_LEDS - 1)] = getColorFromPaletteByIndex(0, random8());
+        uint8_t pos = random8(0, NUM_LEDS - 1);
+        leds[pos] = getColorFromPaletteByIndex(0, random8());
+        leds[(pos+1) % NUM_LEDS] = getColorFromPaletteByIndex(0, random8());
     }
 
     // randomPaletteScroll();
