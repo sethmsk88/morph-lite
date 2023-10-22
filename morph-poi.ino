@@ -18,7 +18,7 @@
   #include <EEPROM.h>
 #endif
 
-#if TESTING_WITH_BRAINBOX_STRIP == true
+#if TESTING_WITH_BRAINBOX_STRIP == false
   #define DATA_PIN 11 // BRAINBOX DATA PIN
   #define BTN_PIN 8 // BRAINBOX CENTER BUTTON
 #elif BOARD_TYPE == ESP32
@@ -32,7 +32,7 @@
 #define NUM_LEDS 36
 #define MAX_NUM_COLORS 3
 
-#define DEBUG  // Show debugging print statements
+//#define DEBUG  // Show debugging print statements
 // #define DEBUG_MEM
 
 /*********************************************************************************
