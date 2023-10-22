@@ -14,17 +14,17 @@
 
 ## Patterns / Modes
 1. Group 1 - Color Scroll
-   1. Item 1
+   1. 5 colors
 1. Group 2 - Images
-   1. Item 1
+   1. 8 images
 1. Group 3 - Tracer
-   1. Item 1
+   1. 6 colors
 1. Group 4 - Strobe
-   1. Item 1
+   1. 12 colors
 1. Group 5 - Dot Dot Dash
-   1. Item 1
+   1. 7 colors
 1. Group 6 - Zigzag
-   1. Item 1
+   1. 9 colors
 1. Group 7 - Arrow
    1. Item 1
 1. Group 8 - Twinkle
