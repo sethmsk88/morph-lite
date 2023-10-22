@@ -27,17 +27,19 @@
    1. Item 1
 1. Group 7 - Arrow
    1. Item 1
-1. Group 8 - Test
+1. Group 8 - Twinkle
    1. Item 1
-1. Group 9 - Color Fade
+1. Group 9 - Test
    1. Item 1
-1. Group 10 - Solid Colors
+1. Group 10 - Color Fade
    1. Item 1
-1. Group 11 - Demo 1
+1. Group 11 - Solid Colors
+   1. Item 1
+1. Group 12 - Demo 1
    1. Images - All
    2. Test - All
-1. Group 12 - Demo 2
+1. Group 13 - Demo 2
    1. Strobe - All
-1. Group 13 - Demo 3
+1. Group 14 - Demo 3
    1. Color Scroll - All Colors
    2. Solid Colors - All Colors
