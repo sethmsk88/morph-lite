@@ -254,8 +254,8 @@ void setupModes()
     + modes[ModeName::TEST].numColors;
   
   modes[ModeName::DEMO2].modeName = ModeName::DEMO2;
-  modes[ModeName::DEMO2].numColors = modes[ModeName::STROBE_MODES].numColors;
-    // + modes[ModeName::TWINKLE].numColors;
+  modes[ModeName::DEMO2].numColors = modes[ModeName::STROBE_MODES].numColors
+    + modes[ModeName::TWINKLE].numColors;
 
   modes[ModeName::DEMO3].modeName = ModeName::DEMO3;
   modes[ModeName::DEMO3].numColors = modes[ModeName::COLOR_SCROLL].numColors
@@ -1020,7 +1020,7 @@ void demo2()
     strobeModes(selectedColorIdx);
   }
   else {
-    twinkle(selectedColorIdx - modes[ModeName::STROBE_MODES].numColors);
+    twinkle2(selectedColorIdx - modes[ModeName::STROBE_MODES].numColors);
   }
 }
 
