@@ -10,7 +10,7 @@
  *****************************************************************************/
 #include "img_data.h"
 
-#define TESTING_WITH_BRAINBOX_STRIP true  // True when testing with Arduino Brainbox
+#define TESTING_WITH_BRAINBOX_STRIP false  // True when testing with Arduino Brainbox
 #define BOARD_TYPE ARDUINO  // ESP32 or ARDUINO
 #define INCLUDE_IMAGES true  // Include image modes
 
@@ -18,7 +18,7 @@
   #include <EEPROM.h>
 #endif
 
-#if TESTING_WITH_BRAINBOX_STRIP == false
+#if TESTING_WITH_BRAINBOX_STRIP == true
   #define DATA_PIN 11 // BRAINBOX DATA PIN
   #define BTN_PIN 8 // BRAINBOX CENTER BUTTON
 #elif BOARD_TYPE == ESP32
