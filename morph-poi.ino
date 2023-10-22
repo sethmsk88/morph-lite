@@ -10,7 +10,7 @@
  *****************************************************************************/
 #include "img_data.h"
 
-#define TESTING_WITH_BRAINBOX_STRIP false  // True when testing with Arduino Brainbox
+#define TESTING_WITH_BRAINBOX_STRIP true  // True when testing with Arduino Brainbox
 #define BOARD_TYPE ARDUINO  // ESP32 or ARDUINO
 #define INCLUDE_IMAGES true  // Include image modes
 
@@ -32,7 +32,7 @@
 #define NUM_LEDS 36
 #define MAX_NUM_COLORS 3
 
-//#define DEBUG  // Show debugging print statements
+#define DEBUG  // Show debugging print statements
 // #define DEBUG_MEM
 
 /*********************************************************************************
@@ -63,10 +63,10 @@ enum ModeName {
   DOTDOTDASH,
   ZIGZAG,  
   ARROW,
+  TWINKLE,
   TEST,
   COLOR_FADE,
   SOLID,
-  // TWINKLE,
   DEMO1,
   DEMO2,
   DEMO3,
@@ -237,9 +237,8 @@ void setupModes()
   modes[ModeName::ZIGZAG].modeName = ModeName::ZIGZAG;
   modes[ModeName::ZIGZAG].numColors = 9;
 
-  // modes[ModeName::TWINKLE].modeName = ModeName::TWINKLE;
-  // modes[ModeName::TWINKLE].numColors = 7; 
-  // modes[ModeName::TWINKLE].numColors = sizeof(COLORS) / sizeof(*COLORS);
+  modes[ModeName::TWINKLE].modeName = ModeName::TWINKLE;
+  modes[ModeName::TWINKLE].numColors = 7; 
   
   modes[ModeName::ARROW].modeName = ModeName::ARROW;
   modes[ModeName::ARROW].numColors = 7;
@@ -248,15 +247,15 @@ void setupModes()
   modes[ModeName::IMAGE].numColors = NUM_IMAGES;
 
   modes[ModeName::TEST].modeName = ModeName::TEST;
-  modes[ModeName::TEST].numColors = 7;
+  modes[ModeName::TEST].numColors = 8;
 
   modes[ModeName::DEMO1].modeName = ModeName::DEMO1;
   modes[ModeName::DEMO1].numColors = modes[ModeName::IMAGE].numColors
     + modes[ModeName::TEST].numColors;
   
   modes[ModeName::DEMO2].modeName = ModeName::DEMO2;
-  modes[ModeName::DEMO2].numColors = modes[ModeName::STROBE_MODES].numColors;
-    // + modes[ModeName::TWINKLE].numColors;
+  modes[ModeName::DEMO2].numColors = modes[ModeName::STROBE_MODES].numColors
+    + modes[ModeName::TWINKLE].numColors;
 
   modes[ModeName::DEMO3].modeName = ModeName::DEMO3;
   modes[ModeName::DEMO3].numColors = modes[ModeName::COLOR_SCROLL].numColors
@@ -620,14 +619,10 @@ void show()
     case ModeName::ZIGZAG:
       zigzag();
       break;
-    /*
     case ModeName::TWINKLE:
-      // twinkle(selectedColorIdx);
-      twinkle2();
+      twinkle2(selectedColorIdx);
       break;
-      */
     case ModeName::ARROW:
-      // twinkle(selectedColorIdx);
       arrow();
       break;
     case ModeName::IMAGE:
@@ -1004,39 +999,51 @@ void colorShift(int option)
 }
 ******************/
 
+// Modify index so it gets first item, last item, second item, second to last item, and so on.
+uint8_t demoModeIndex(uint8_t idx, uint8_t numColors)
+{
+  uint8_t b = idx % (numColors / 2);
+  return (b % 2 == 0) ? idx : (numColors - 1 - idx);
+}
 
 // Demo 1 - Images and Test patterns
 void demo1()
 {
-  if (selectedColorIdx < modes[ModeName::TEST].numColors) {
+  uint8_t option = demoModeIndex(selectedColorIdx, modes[ModeName::DEMO1].numColors);
+  
+  if (option < modes[ModeName::TEST].numColors) {
     #if INCLUDE_IMAGES == true
-      showImage(selectedColorIdx);
+      showImage(option);
     #endif
   }
   else {
-    testMode(selectedColorIdx - modes[ModeName::IMAGE].numColors);
+    testMode(option - modes[ModeName::IMAGE].numColors);
   }
 }
 
 // Demo 2 - Strobe patterns
 void demo2()
 {
-  if (selectedColorIdx < modes[ModeName::STROBE_MODES].numColors) {
-    strobeModes(selectedColorIdx);
+  uint8_t option = demoModeIndex(selectedColorIdx, modes[ModeName::DEMO2].numColors);
+
+  if (option < modes[ModeName::STROBE_MODES].numColors) {
+    strobeModes(option);
   }
   else {
-    twinkle(selectedColorIdx - modes[ModeName::STROBE_MODES].numColors);
+    twinkle2(option - modes[ModeName::STROBE_MODES].numColors);
   }
 }
 
 // Demo 3 - Color Scroll and Solid Colors
 void demo3()
 {
-  if (selectedColorIdx < modes[ModeName::COLOR_SCROLL].numColors) {
+  uint8_t option = demoModeIndex(selectedColorIdx, modes[ModeName::DEMO3].numColors);
+  
+  if (option < modes[ModeName::COLOR_SCROLL].numColors) {
     colorScroll();
   }
   else {
-    solid(selectedColorIdx - modes[ModeName::COLOR_SCROLL].numColors);
+    solid(option - modes[ModeName::COLOR_SCROLL].numColors);
   }
 }
 
@@ -2033,110 +2040,6 @@ void tracer3(uint32_t c1, uint32_t c2, uint32_t c3,
   iter8_0 %= size1 + size2 + size3;
 }
 
-void tracer_old(int option)
-{ 
-  EVERY_N_MILLISECONDS(10) {
-    iter8_0++;  // Used to cycle through the color components of each tracer color
-  }
-  
-  CRGB color;
-
-  switch (option) {
-    case 0:
-      color = iter8_0 % 2 == 0 ? getProgmemColor(ColorIndex::Red) : getProgmemColor(ColorIndex::Green);
-      break;
-    case 1:
-      color = iter8_0 % 2 == 0 ? getProgmemColor(ColorIndex::Red) : getProgmemColor(ColorIndex::Blue);
-      break;
-    case 2:
-      color = iter8_0 % 2 == 0 ? getProgmemColor(ColorIndex::Green) : getProgmemColor(ColorIndex::Blue);
-      break;
-    case 3:
-      color = iter8_0 % 2 == 0 ? getProgmemColor(ColorIndex::Red) : getProgmemColor(ColorIndex::Cyan);
-      break;
-    case 4:
-      color = iter8_0 % 2 == 0 ? getProgmemColor(ColorIndex::Indigo) : getProgmemColor(ColorIndex::OrangeRed);
-      break;
-    case 5:
-      color = iter8_0 % 2 == 0 ? getProgmemColor(ColorIndex::Cyan) : getProgmemColor(ColorIndex::Magenta);
-      break;
-    // case 6:
-    //   colorShiftTracer();
-    //   return;
-    //   break;
-  }
-
-  fill_solid(leds, NUM_LEDS, color);
-  
-  FastLED.show();
-}
-
-
-/**********************************************************
- * PATTERN FUNCTION
- **********************************************************/
-/****************
-void chase(uint8_t groupSize) {
-  uint8_t numColorsInSet = getNumColorsInSet(selectedColorIdx);
-  CRGB color;
-
-  for (uint8_t color_i = 0; color_i < numColorsInSet; color_i++) {
-    if (numColorsInSet == 3) {
-      // TODO: Redo the way tracer colors get their colors, so this hack can be removed
-      // Hack: Overriding the 3-color tracer colors to get Lime green instead of Green
-      switch (color_i) {
-        case 0:
-          color = CRGB::Red;
-          break;
-        case 1:
-          color = CRGB::Lime;
-          break;
-        case 2:
-          color = CRGB::Blue;
-          break;
-      }
-    } else if (numColorsInSet == 2) {
-      color = getProgmemColor( POV_COLOR_SETS_2[getPovColorIdx(selectedColorIdx, numColorsInSet)][color_i] );
-    } else {
-      if (isColorShiftIdx(selectedColorIdx)) {
-        color = getColorFromPaletteByIndex(getColorShiftIdx(selectedColorIdx), hueIndex);
-        EVERY_N_MILLISECONDS(colorShiftDelay) { hueIndex++; }
-      } else {
-        color = getProgmemColor(selectedColorIdx);
-      }
-    }
-
-    // Low end
-    for (int i=0; i < NUM_LEDS / 2; i++) {
-      if ((i + pat_i_0) % (groupSize * 2) < groupSize) {
-        leds[i] = color;
-      } else {
-        leds[i] = 0;
-      }
-    }
-
-    // High end
-    for (int i=NUM_LEDS / 2; i < NUM_LEDS; i++) {
-      if ((i + (groupSize - pat_i_0)) % (groupSize * 2) < groupSize) {
-        leds[i] = color;
-      } else {
-        leds[i] = 0;
-      }
-    }
- 
-    FastLED.show();
-  }
-
-  // Insert delay for animation speed control
-  EVERY_N_MILLIS_I(thisTimer, 0) {  // Note: second param doesn't matter, because we immediately overwrite it with setPeriod()
-    thisTimer.setPeriod(speedDelay * 2);
-    
-    // Increment offset iterator and wraparound
-    pat_i_0 = (pat_i_0 == 0) ? (groupSize*2 - 1) : pat_i_0 - 1;
-  }
-}
-*********************/
-
 
 /**********************************************************
  * Mode: Twinkle
@@ -2173,14 +2076,14 @@ void twinkle(int option) {
   }
 }
 
-void twinkle2()
+void twinkle2(int option)
 {
   byte speed = 3;
   byte hue1, hue2;
   byte sat1 = 255;
   byte sat2 = 255;
 
-  switch (selectedColorIdx) {
+  switch (option) {
     case 0:
       hue1 = HUE_RED;
       hue2 = HUE_AQUA;
@@ -2220,12 +2123,15 @@ void twinkle2()
   if (iter8_1 % speed == 0) {
     byte pos = random8(NUM_LEDS / 2);
     
+        leds[pos] = getColorFromPaletteByIndex(0, random8());
+        leds[(pos+1) % (NUM_LEDS / 2)] = getColorFromPaletteByIndex(0, random8());
+
     // Alternate between colors
     if (iter8_0 % 2 == 0) {
-      leds[pos] = leds[NUM_LEDS - pos] = CHSV(hue1, sat1, 255);
+      leds[pos] = leds[NUM_LEDS - pos] = leds[(pos+1) % (NUM_LEDS / 2)] = CHSV(hue1, sat1, 255);
     }
     else {
-      leds[pos] = leds[NUM_LEDS - pos] = CHSV(hue2, sat2, 255);
+      leds[pos] = leds[NUM_LEDS - pos] = leds[(pos+1) % (NUM_LEDS / 2)] = CHSV(hue2, sat2, 255);
     }
 
     iter8_0++;
@@ -2236,31 +2142,6 @@ void twinkle2()
 
 
 /**********************************************************
- * Mode: Palette Scroll
- * Scroll through a palette
- **********************************************************/
-/*********************  REPLACED BY COLOR SCROLL
-void paletteScroll(uint8_t paletteIdx)
-{
-  uint8_t paletteIter;
-
-  EVERY_N_MILLISECONDS(10) {
-
-    for (uint8_t i = 0; i < NUM_LEDS; i++) {
-      paletteIter = (float)i / (float)NUM_LEDS * (float)255;
-      paletteIter += iter8_0; // scroll through palette
-      leds[i] = getColorFromPaletteByIndex(paletteIdx, paletteIter);
-    }
-
-    iter8_0++;
-  }
-
-  FastLED.show();
-}
-***************************/
-
-
-/**********************************************************
  * Mode: Twinkle Palette
  * Randomly light 1 LED at a time, and fade it to black
  **********************************************************/
@@ -2268,7 +2149,9 @@ void twinklePalette()
 {
     EVERY_N_MILLISECONDS(10) {
         // Set one random LED to a random color from a palette
-        leds[random8(0, NUM_LEDS - 1)] = getColorFromPaletteByIndex(selectedColorIdx, random8());
+        uint8_t pos = random8(0, NUM_LEDS - 1);
+        leds[pos] = getColorFromPaletteByIndex(0, random8());
+        leds[(pos+1) % NUM_LEDS] = getColorFromPaletteByIndex(0, random8());
     }
 
     // randomPaletteScroll();
@@ -2278,8 +2161,6 @@ void twinklePalette()
 
     FastLED.show();
 }
-
-
 
 
 /********************************************************************************************
