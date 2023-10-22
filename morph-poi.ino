@@ -999,39 +999,51 @@ void colorShift(int option)
 }
 ******************/
 
+// Modify index so it gets first item, last item, second item, second to last item, and so on.
+uint8_t demoModeIndex(uint8_t idx, uint8_t numColors)
+{
+  uint8_t b = idx % (numColors / 2);
+  return (b % 2 == 0) ? idx : (numColors - 1 - idx);
+}
 
 // Demo 1 - Images and Test patterns
 void demo1()
 {
-  if (selectedColorIdx < modes[ModeName::TEST].numColors) {
+  uint8_t option = demoModeIndex(selectedColorIdx, modes[ModeName::DEMO1].numColors);
+  
+  if (option < modes[ModeName::TEST].numColors) {
     #if INCLUDE_IMAGES == true
-      showImage(selectedColorIdx);
+      showImage(option);
     #endif
   }
   else {
-    testMode(selectedColorIdx - modes[ModeName::IMAGE].numColors);
+    testMode(option - modes[ModeName::IMAGE].numColors);
   }
 }
 
 // Demo 2 - Strobe patterns
 void demo2()
 {
-  if (selectedColorIdx < modes[ModeName::STROBE_MODES].numColors) {
-    strobeModes(selectedColorIdx);
+  uint8_t option = demoModeIndex(selectedColorIdx, modes[ModeName::DEMO2].numColors);
+
+  if (option < modes[ModeName::STROBE_MODES].numColors) {
+    strobeModes(option);
   }
   else {
-    twinkle2(selectedColorIdx - modes[ModeName::STROBE_MODES].numColors);
+    twinkle2(option - modes[ModeName::STROBE_MODES].numColors);
   }
 }
 
 // Demo 3 - Color Scroll and Solid Colors
 void demo3()
 {
-  if (selectedColorIdx < modes[ModeName::COLOR_SCROLL].numColors) {
+  uint8_t option = demoModeIndex(selectedColorIdx, modes[ModeName::DEMO3].numColors);
+  
+  if (option < modes[ModeName::COLOR_SCROLL].numColors) {
     colorScroll();
   }
   else {
-    solid(selectedColorIdx - modes[ModeName::COLOR_SCROLL].numColors);
+    solid(option - modes[ModeName::COLOR_SCROLL].numColors);
   }
 }
 
