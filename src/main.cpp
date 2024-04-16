@@ -963,6 +963,7 @@ void btnAction(uint8_t clickCount, bool hold = false, bool btnHoldActionComplete
   else if (hold && (clickCount == 2)) {
     if (!btnHoldActionComplete) {
       // First Dbl-click hold
+      WebSerial.println(F("Go home!"));
       loadHomeMode();
     }
     else {
@@ -1074,7 +1075,8 @@ void checkBtnPress()
     else if (btnPressed && (now > btnPressStartTime + btnHoldTimeout)) {
       // ACTION: Button Hold
       btnAction(1, true);  // btn hold action
-      btnActionState = 4;  // Serial.println(F("S4")); // DEBUGGING
+      btnActionState = 4;
+      // WebSerial.println(F("S4")); // DEBUGGING
       btnHoldActionComplete = true;
     }
   }
@@ -1087,7 +1089,8 @@ void checkBtnPress()
       btnActionState = 0;   // Serial.println(F("S0")); // DEBUGGING
     }
     else if (btnPressed) {
-      btnActionState = 3;   // Serial.println(F("S3")); // DEBUGGING
+      btnActionState = 3;
+      // WebSerial.println(F("S3")); // DEBUGGING
       btnPressStartTime = now;
     }   
   }
@@ -1095,15 +1098,17 @@ void checkBtnPress()
     // Waiting for dbl click hold timeout
     if (btnPressed && (now > btnPressStartTime + btnDblClickHoldTimeout)) {
       // ACTION: Double-click Hold
-      btnAction(1, true, true);
-      btnActionState = 5;   // Serial.println(F("S5")); // DEBUGGING
+      btnAction(2, true);
+      btnActionState = 5;
+      // WebSerial.println(F("S5")); // DEBUGGING
       btnHoldActionComplete = true;
     }
     else if (!btnPressed) {
       btnActionState = 6;
       // ACTION: Double-click
       //btnAction(false, true);
-      //btnActionState = 0;   // Serial.println(F("S0")); // DEBUGGING
+      //btnActionState = 0;
+      // WebSerial.println(F("S6")); // DEBUGGING
     }
   }
   // Waiting for button hold to be released
@@ -1214,7 +1219,7 @@ void loop()
 {  
   ElegantOTA.loop();  // Required for OTA update
 
-  // printFrameRate();
+  printFrameRate();
   // delay(1);
   // checkBtnPress();
   // show();
