@@ -387,7 +387,7 @@ void setup() {
 
   loadSavedSettings();
 
-  FastLED.addLeds<WS2812, DATA_PIN, GRB>(leds, NUM_LEDS);
+  FastLED.addLeds<WS2812, GPIO_NUM_7, GRB>(leds, NUM_LEDS);
   FastLED.setMaxPowerInVoltsAndMilliamps(5, 800);
 
   FastLED.setBrightness(20);
@@ -395,28 +395,28 @@ void setup() {
   // Initialize button
   pinMode(BTN_PIN, INPUT_PULLUP); // Must use INPUT_PULLUP to enable deep sleep wakeup
 
-  showBootIndicator();
+  // showBootIndicator();
 
   // Configure button for deep sleep wakeup
   esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON);
-  rtc_gpio_pulldown_dis(GPIO_NUM_5);
-  rtc_gpio_pullup_en(GPIO_NUM_5);
-  esp_sleep_enable_ext0_wakeup(GPIO_NUM_5, LOW); // GPIO5 = D2
+  rtc_gpio_pulldown_dis((gpio_num_t)digitalPinToGPIONumber(BTN_PIN));
+  rtc_gpio_pullup_en((gpio_num_t)digitalPinToGPIONumber(BTN_PIN));
+  esp_sleep_enable_ext0_wakeup((gpio_num_t)digitalPinToGPIONumber(BTN_PIN), LOW); // GPIO5 = D2
   delay(1000);  // Adding a 1 second delay to debounce the button press
 
   randomSeed(analogRead(0)); // seed random number generator for functions that need it
 }
 
 void goToSleep() {
-  WebSerial.printf("Going to sleep for %i seconds. Press the button to wake me up.\n", TIME_TO_SLEEP);
+  //WebSerial.printf("Going to sleep for %i seconds. Press the button to wake me up.\n", TIME_TO_SLEEP);
+  WebSerial.println(F("Going to sleep..."));
   fill_solid(leds, NUM_LEDS, CRGB::Black);  // turn off LEDs
   FastLED.show();
   delay(1000);
-  
-  
+    
   WebSerial.flush(); 
   
-  esp_sleep_enable_timer_wakeup(TIME_TO_SLEEP * uS_TO_S_FACTOR);
+  // esp_sleep_enable_timer_wakeup(TIME_TO_SLEEP * uS_TO_S_FACTOR); // Wake up after a period of time
   esp_deep_sleep_start();
 }
 
@@ -1213,16 +1213,6 @@ void printFrameRate() {
 void loop()
 {  
   ElegantOTA.loop();  // Required for OTA update
-
-  EVERY_N_SECONDS(5) {
-    WebSerial.print("saved mode: ");
-    WebSerial.println(getSavedMode());
-    WebSerial.print("saved color: ");
-    WebSerial.println(getSavedColor());
-    
-  }
-
-
 
   // printFrameRate();
   // delay(1);
