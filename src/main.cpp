@@ -8,6 +8,7 @@
 #include "poi_patterns.h"
 // #include <MemoryUsage.h>
 #include <Preferences.h>
+#include <driver/rtc_io.h>
 
 #if !defined(BOARD_ARDUINO_NANO) && !defined(BOARD_ESP32_NANO)
   #error "Define BOARD_ARDUINO_NANO or BOARD_ESP32_NANO"
@@ -151,6 +152,7 @@ uint32_t colors[MAX_NUM_COLORS];
 CRGB leds[NUM_LEDS];
 
 Preferences preferences;
+RTC_DATA_ATTR int bootCount = 0;
 
 // Configure the number of patterns/colors available in each mode
 void setupModes()
@@ -359,7 +361,13 @@ void displayGauge(uint32_t color, float percentFilled)
   FastLED.show();
 }
 
+void showBootIndicator() {
+  bootCount++;
+  WebSerial.printf("Boot #%i\n", bootCount);
 
+  uint8_t ledToTurnOn = bootCount <= 1 ? LED_RED : LED_GREEN;
+  digitalWrite(ledToTurnOn, LOW);
+}
 
 /******************************************************************************************************
  * Setup Function
@@ -385,9 +393,31 @@ void setup() {
   FastLED.setBrightness(20);
 
   // Initialize button
-  pinMode(BTN_PIN, INPUT_PULLUP);
+  pinMode(BTN_PIN, INPUT_PULLUP); // Must use INPUT_PULLUP to enable deep sleep wakeup
+
+  showBootIndicator();
+
+  // Configure button for deep sleep wakeup
+  esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON);
+  rtc_gpio_pulldown_dis(GPIO_NUM_5);
+  rtc_gpio_pullup_en(GPIO_NUM_5);
+  esp_sleep_enable_ext0_wakeup(GPIO_NUM_5, LOW); // GPIO5 = D2
+  delay(1000);  // Adding a 1 second delay to debounce the button press
 
   randomSeed(analogRead(0)); // seed random number generator for functions that need it
+}
+
+void goToSleep() {
+  WebSerial.printf("Going to sleep for %i seconds. Press the button to wake me up.\n", TIME_TO_SLEEP);
+  fill_solid(leds, NUM_LEDS, CRGB::Black);  // turn off LEDs
+  FastLED.show();
+  delay(1000);
+  
+  
+  WebSerial.flush(); 
+  
+  esp_sleep_enable_timer_wakeup(TIME_TO_SLEEP * uS_TO_S_FACTOR);
+  esp_deep_sleep_start();
 }
 
 /*******************************************************
@@ -914,22 +944,13 @@ bool actionWait(uint16_t timeToWait, uint32_t gaugeColor)
 
 /********************************************************************************************************************************
  * Perform the action for a single or multi-button press
+ * @param clickCount - Number of quick clicks
  * @param hold - A boolean value indicating whether or not the button is being held down
- * @param dblClick - A boolean value indicating whether or not it is a double click
  * Example of btnsVal: Pressing btn2 and btn3 = 110(base2) = 6(base10))
  ********************************************************************************************************************************/
-void btnAction(bool hold = false, bool dblClick = false, bool btnHoldActionComplete = false)
+void btnAction(uint8_t clickCount, bool hold = false, bool btnHoldActionComplete = false)
 {
-  if (hold && dblClick) {
-    if (!btnHoldActionComplete) {
-      // First Dbl-click hold
-      loadHomeMode();
-    }
-    else {
-      // Dbl-click hold
-    }
-  }
-  else if (hold) {
+  if (hold && (clickCount == 1)) {
     if (!btnHoldActionComplete) {
       // First Hold
       changeBrightness(true);
@@ -939,13 +960,26 @@ void btnAction(bool hold = false, bool dblClick = false, bool btnHoldActionCompl
       changeBrightness(false);
     }
   }
-  else if (dblClick) {
+  else if (hold && (clickCount == 2)) {
+    if (!btnHoldActionComplete) {
+      // First Dbl-click hold
+      loadHomeMode();
+    }
+    else {
+      // Dbl-click hold
+    }
+  }
+  else if (clickCount == 1) {
+    // Click
+    nextColorInMode(true);
+  }
+  else if (clickCount == 2) {
     // Dbl-Click
     nextMode();
   }
-  else {
-    // Click
-    nextColorInMode(true);
+  else if (clickCount == 3) {
+    // Triple-click
+    goToSleep();
   }
 
   delaySaveSettings(true);
@@ -1003,7 +1037,7 @@ void checkBtnPress()
   static bool btnHoldActionComplete = false;  // whether or not btn hold action has been completed
   const uint16_t btnHoldTimeout = 1000; // Number of ms a button must be held before it is considered a button hold
   const uint16_t btnDblClickHoldTimeout = 1500;
-  const uint16_t dblClickTimeout = 250;  // Time(ms) to wait on double click before performing single click action
+  const uint16_t dblClickTimeout = 350;  // Time(ms) to wait on double click before performing single click action
   // uint16_t tripleClickTimeout = 400;  // Time(ms) to wait on triple click before performing double click action
   // uint16_t multiBtnDblClickTimeout = 500; // Time(ms) to wait on a multi-button double click before performing single click action
 
@@ -1039,7 +1073,7 @@ void checkBtnPress()
     // Check if btn hold timeout has passed
     else if (btnPressed && (now > btnPressStartTime + btnHoldTimeout)) {
       // ACTION: Button Hold
-      btnAction(true);  // btn hold action
+      btnAction(1, true);  // btn hold action
       btnActionState = 4;  // Serial.println(F("S4")); // DEBUGGING
       btnHoldActionComplete = true;
     }
@@ -1049,7 +1083,7 @@ void checkBtnPress()
     // If a single button double click has timed out
     if (now > btnPressStartTime + dblClickTimeout) {
       // ACTION: Click
-      btnAction();
+      btnAction(1);
       btnActionState = 0;   // Serial.println(F("S0")); // DEBUGGING
     }
     else if (btnPressed) {
@@ -1061,14 +1095,15 @@ void checkBtnPress()
     // Waiting for dbl click hold timeout
     if (btnPressed && (now > btnPressStartTime + btnDblClickHoldTimeout)) {
       // ACTION: Double-click Hold
-      btnAction(true, true);
+      btnAction(1, true, true);
       btnActionState = 5;   // Serial.println(F("S5")); // DEBUGGING
       btnHoldActionComplete = true;
     }
     else if (!btnPressed) {
+      btnActionState = 6;
       // ACTION: Double-click
-      btnAction(false, true);
-      btnActionState = 0;   // Serial.println(F("S0")); // DEBUGGING
+      //btnAction(false, true);
+      //btnActionState = 0;   // Serial.println(F("S0")); // DEBUGGING
     }
   }
   // Waiting for button hold to be released
@@ -1082,7 +1117,7 @@ void checkBtnPress()
     }
     else {
       // Btn hold action
-      btnAction(true, false, btnHoldActionComplete);  // btn hold action
+      btnAction(1, true, btnHoldActionComplete);  // btn hold action
       btnHoldActionComplete = true;
     }
   }
@@ -1095,8 +1130,49 @@ void checkBtnPress()
       btnHoldActionComplete = false;
     } else {
       // ACTION: Double-click button hold
-      btnAction(true, true, btnHoldActionComplete);
+      btnAction(2, true, btnHoldActionComplete);
       btnHoldActionComplete = true;
+    }
+  }
+  // Waiting for the button to be pressed a third time, or a timeout to occur
+  else if (btnActionState == 6) {
+    // Check if multi-click timeout has expired
+    if (now > btnPressStartTime + dblClickTimeout) {
+      // ACTION: Double-click
+      btnAction(2, false);
+      btnActionState = 0;   // Serial.println(F("S0")); // DEBUGGING
+    }
+    else if (btnPressed) {
+      btnActionState = 7;     WebSerial.println(F("S7")); // DEBUGGING
+      btnPressStartTime = now;
+    }
+  }
+  else if (btnActionState == 7) {
+    // Waiting for dbl click hold timeout
+    if (btnPressed && (now > btnPressStartTime + btnDblClickHoldTimeout)) {
+      // ACTION: Triple-click Hold
+      // NOT CURRENTLY USED, SO WE LOOP IN STATE 7 UNTIL BTN IS RELEASED
+      
+      // btnActionState = 8;     WebSerial.println(F("S8")); // DEBUGGING
+      // btnHoldActionComplete = true;
+    }
+    else if (!btnPressed) {
+      btnActionState = 9;
+      // ACTION: Double-click
+      //btnAction(false, true);
+      //btnActionState = 0;   // Serial.println(F("S0")); // DEBUGGING
+    }
+  }
+  else if (btnActionState == 8) {
+    // ACTION: Triple-click hold
+    // NOT CURRENTLY USED
+  }
+  else if (btnActionState == 9) {
+    // Check if multi-click timeout has expired
+    if (now > btnPressStartTime + dblClickTimeout) {
+      // ACTION: Triple-click
+      btnAction(3, false);
+      btnActionState = 0;   // Serial.println(F("S0")); // DEBUGGING
     }
   }
 }

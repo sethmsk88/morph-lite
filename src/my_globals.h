@@ -39,14 +39,17 @@
 /*** Uncomment the LED strip type that is being used ***/
 #define TINY_LED_STRIP // Tiny LEDs test strip
 
-
+// Board Config - Ardiuno Nano 
 #ifdef BOARD_ARDUINO_NANO
   #include <EEPROM.h>
 #endif
 
+// Board Config - Arduino ESP32 Nano
 #ifdef BOARD_ESP32_NANO
   #define BTN_PIN D2 // GPIO5 = D2
   #define DATA_PIN GPIO_NUM_9  // GPIO9 = D6
+  #define TIME_UNTIL_SLEEP  5        /* Time ESP32 will go to sleep (in seconds) */
+  #define TIME_TO_SLEEP  10        /* Time ESP32 will sleep (in seconds) */
 #endif
 
 #ifdef TINY_LED_STRIP
@@ -59,6 +62,8 @@
 
 #define ENABLE_IMAGES
 #define MAX_NUM_COLORS 3
+#define uS_TO_S_FACTOR 1000000  /* Conversion factor for micro seconds to seconds */
+#define ms_TO_S_FACTOR 1000  /* Conversion factor for milliseconds to seconds */
 
 /**
  * Name of Modes
@@ -92,7 +97,14 @@ extern Mode modes[ModeName::NUM_MODES];
 extern CRGB leds[NUM_LEDS];
 
 #ifdef BOARD_ESP32_NANO
-extern Preferences preferences;
+  extern Preferences preferences;
+  /*
+    The ESP32 has 8KB of SRAM on the RTC part, called RTC fast memory. The data
+    saved here is not erased during deep sleep.
+    To save data on RTC memory, you just have to add RTC_DATA_ATTR before a variable
+    definition.
+  */
+  extern RTC_DATA_ATTR int bootCount;
 #endif
 
 #endif
