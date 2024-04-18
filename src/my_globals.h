@@ -56,8 +56,8 @@
   #define LED_TYPE WS2812
   // #define NUM_LEDS 150
   // #define NUM_LEDS 36 // USE THIS LED COUNT UNTIL I get the morph poi code working
-  #define NUM_LEDS 72
-  // #define NUM_LEDS 127
+  // #define NUM_LEDS 72
+  #define NUM_LEDS 150  // 72 pixel images
   #define COLOR_ORDER GRB
 #endif
 

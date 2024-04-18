@@ -8,7 +8,8 @@
  * Image Data Files
  * NOTE: UPDATE THE NUM_IMAGES CONSTANT WHEN THESE IMG DATA FILES ARE CHANGED
  *****************************************************************************/
-#include "img_data.h"
+// #include "img_data.h"
+#include "img_data_72.h"
 
 /***  Function Prototypes  ***/
 extern uint32_t getProgmemColor(uint16_t i);
@@ -1066,7 +1067,7 @@ void testMode(int option)
  * Mode: Color Shift
  * Show an image one column at a time
  ******************************************************************************/
-void showImage(int option) {
+void showImage_old(int option) {
   uint8_t imgHeight = NUM_LEDS / 2;
   uint32_t pixelColor;
   uint16_t imgPixelCount;
@@ -1079,7 +1080,7 @@ void showImage(int option) {
   for (uint8_t i=0; i < imgHeight; i++) {    
     // Load from the correct image data file based on the image index
     if (option < IMG_GROUP_STARTING_INDEXES[0]) {
-      pixelColor = pgm_read_dword_near(img_18x10_data[selectedColorIdx] + pat_i_0);
+      pixelColor = pgm_read_dword_near(img_72x10_data[selectedColorIdx] + pat_i_0);
       img_group_i = 0;
     }
     else if (option < IMG_GROUP_STARTING_INDEXES[1]) {
@@ -1100,12 +1101,60 @@ void showImage(int option) {
     pat_i_0++;
   }
 
-  imgPixelCount = (uint16_t)IMAGE_GROUP_WIDTHS[img_group_i] * 18; // all images are 18 pixels high
+  // imgPixelCount = (uint16_t)IMAGE_GROUP_WIDTHS[img_group_i] * 18; // all images are 18 pixels high
+  imgPixelCount = (uint16_t)IMAGE_GROUP_WIDTHS[img_group_i] * 72; // all images are 18 pixels high
 
   // Reset pixel index once the end of the image array has been reached
   if (pat_i_0 >= imgPixelCount - 1) {
     pat_i_0 = 0;
   }
+
+  FastLED.show();
+}
+
+// Refresh rate
+// 150 leds * 24 bits = 3600 bits of pixel data
+// WS2812 leds have a refresh rate of 800KHz
+// Theoretical maximum refresh rate would be 222 FPS
+
+void showImage(int option) {
+  // uint16_t imgHeight = NUM_LEDS / 2;
+  uint32_t pixelColor;
+  uint16_t imgPixelCount;
+  
+  // Get index of current image group
+  uint8_t img_group_i = 0;
+  uint8_t selectedImageIndex = 0; // 0 = First Image for TESTING
+
+  // iterate through one column of image data
+  for (uint8_t i=0; i < IMG_HEIGHT; i++) {    
+    // Load the first image
+    // Read a 32-bit word from the 16-bit address near...
+    pixelColor = pgm_read_dword_near(img_72x10_data[selectedImageIndex] + pat_i_0);
+    img_group_i = 0;
+
+    // Set pixel color on front
+    leds[i] = pixelColor;
+
+    // Set pixel color on back
+    leds[NUM_LEDS - 1 - i] = pixelColor;
+
+    pat_i_0++;
+  }
+
+  // imgPixelCount = (uint16_t)IMAGE_GROUP_WIDTHS[img_group_i] * 18; // all images are 18 pixels high
+  imgPixelCount = (uint16_t)IMAGE_GROUP_WIDTHS[img_group_i] * 72; // all images are 72 pixels high
+
+  /*EVERY_N_SECONDS(2) {
+    WebSerial.printf("imgPixelCount: %i\n", imgPixelCount);
+    WebSerial.printf("size: %i\n", sizeof(img_72x10_data));
+  }*/
+
+  // Reset pixel index once the end of the image array has been reached
+  pat_i_0 %= imgPixelCount;
+  // if (pat_i_0 >= imgPixelCount - 1) {
+  //   pat_i_0 = 0;
+  // }
 
   FastLED.show();
 }

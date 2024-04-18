@@ -657,6 +657,7 @@ void show()
   switch (selectedModeIdx) {
     case ModeName::COLOR_SCROLL:
       colorScroll();
+      //snake();
       break;
     case ModeName::SOLID:
       solid(selectedColorIdx);
