@@ -402,7 +402,7 @@ void setup() {
   rtc_gpio_pulldown_dis((gpio_num_t)digitalPinToGPIONumber(BTN_PIN));
   rtc_gpio_pullup_en((gpio_num_t)digitalPinToGPIONumber(BTN_PIN));
   esp_sleep_enable_ext0_wakeup((gpio_num_t)digitalPinToGPIONumber(BTN_PIN), LOW); // GPIO5 = D2
-  delay(1000);  // Adding a 1 second delay to debounce the button press
+  delay(500);  // Adding a 1 second delay to debounce the button press
 
   randomSeed(analogRead(0)); // seed random number generator for functions that need it
 }
@@ -410,10 +410,16 @@ void setup() {
 void goToSleep() {
   //WebSerial.printf("Going to sleep for %i seconds. Press the button to wake me up.\n", TIME_TO_SLEEP);
   WebSerial.println(F("Going to sleep..."));
-  fill_solid(leds, NUM_LEDS, CRGB::Black);  // turn off LEDs
+  
+  
+  // Fade to black over a period of about 1 second
+  for (int i = 0; i < 20; i++) {
+    fadeToBlackBy(leds, NUM_LEDS, 45);
+    FastLED.show();
+    delay(50);
+  }
+  fill_solid(leds, NUM_LEDS, CRGB::Black);  // turn off LEDs just in case they didn't fade all the way to black
   FastLED.show();
-  delay(1000);
-    
   WebSerial.flush(); 
   
   // esp_sleep_enable_timer_wakeup(TIME_TO_SLEEP * uS_TO_S_FACTOR); // Wake up after a period of time
