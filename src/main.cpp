@@ -387,7 +387,7 @@ void setup() {
 
   loadSavedSettings();
 
-  FastLED.addLeds<WS2812, GPIO_NUM_7, GRB>(leds, NUM_LEDS);
+  FastLED.addLeds<WS2812, DATA_PIN, GRB>(leds, NUM_LEDS);
   FastLED.setMaxPowerInVoltsAndMilliamps(5, 800);
 
   FastLED.setBrightness(20);

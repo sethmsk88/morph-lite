@@ -47,7 +47,7 @@
 // Board Config - Arduino ESP32 Nano
 #ifdef BOARD_ESP32_NANO
   #define BTN_PIN D2 // GPIO5 = D2
-  #define DATA_PIN GPIO_NUM_7  // GPIO7 = D4 - MUST USE GPIO NUMBER FOR FastLED.addLeds to work
+  #define DATA_PIN GPIO_NUM_6  // GPIO7 = D4 - MUST USE GPIO NUMBER FOR FastLED.addLeds to work
   #define TIME_UNTIL_SLEEP  5        /* Time ESP32 will go to sleep (in seconds) */
   #define TIME_TO_SLEEP  10        /* Time ESP32 will sleep (in seconds) */
 #endif

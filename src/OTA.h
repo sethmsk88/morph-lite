@@ -24,7 +24,7 @@ void recvMsg(uint8_t *data, size_t len){
 }
 
 void webSerialSetup() {        
-  // WebSerial is accessible at "192.168.0.18/webserial" in browser
+  // WebSerial is accessible at "192.168.0.185/webserial" in browser
   WebSerial.begin(&server);
   WebSerial.msgCallback(recvMsg);
   server.begin();   
