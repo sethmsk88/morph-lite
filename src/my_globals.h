@@ -32,6 +32,8 @@
 
 #define DEBUG  // Show debugging print statements
 
+#define OTA_ENABLED  // Comment this out to disable OTA update
+
 /*** Uncomment the board type that is being used ***/
 #define BOARD_ESP32_NANO
 // #define BOARD_ARDUINO_NANO
@@ -57,7 +59,7 @@
   // #define NUM_LEDS 150
   // #define NUM_LEDS 36 // USE THIS LED COUNT UNTIL I get the morph poi code working
   // #define NUM_LEDS 72
-  #define NUM_LEDS 150  // 72 pixel images
+  #define NUM_LEDS 75  // 72 pixel images
   #define COLOR_ORDER GRB
 #endif
 

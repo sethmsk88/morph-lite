@@ -1244,7 +1244,11 @@ CRGB getColorFromPaletteByIndex(uint8_t palette_i, uint8_t palettePos, uint8_t b
   }
   else {
     #ifdef DEBUG
-      Serial.println(F("NO PALETTE SEL"));
+      #ifdef OTA_ENABLED
+        WebSerial.println(F("NO PALETTE SEL"));
+      #else
+        Serial.println(F("NO PALETTE SEL"));
+      #endif
     #endif
     return CRGB::Red;
   }
@@ -1469,12 +1473,21 @@ void snake() {
  * DEBUG FUNCTION
  ****************************************************/ 
 void debug_currentSettings() {
-  Serial.print(F("Mode: ")); Serial.println(selectedModeIdx);
-  Serial.print(F("Color: ")); Serial.println(selectedColorIdx);
-  Serial.print(F("Brightness: ")); Serial.println(brightness);
-  WebSerial.print(F("Mode: ")); Serial.println(selectedModeIdx);
-  WebSerial.print(F("Color: ")); Serial.println(selectedColorIdx);
-  WebSerial.print(F("Brightness: ")); Serial.println(brightness);
+  #ifdef OTA_ENABLED
+    WebSerial.print(F("Mode: "));
+    WebSerial.println(selectedModeIdx);
+    WebSerial.print(F("Color: "));
+    WebSerial.println(selectedColorIdx);
+    WebSerial.print(F("Brightness: "));
+    WebSerial.println(brightness);
+  #else
+    Serial.print(F("Mode: "));
+    Serial.println(selectedModeIdx);
+    Serial.print(F("Color: "));
+    Serial.println(selectedColorIdx);
+    Serial.print(F("Brightness: "));
+    Serial.println(brightness);
+  #endif
 }
 
 
@@ -1482,15 +1495,13 @@ void debug_currentSettings() {
  * DEBUG FUNCTION
  ****************************************************/ 
 void debug_selectedModeColor() {
-  Serial.print(F("(mode, color): ("));
-  Serial.print(selectedModeIdx); Serial.print(F(", "));
-  Serial.print(selectedColorIdx); Serial.println(F(")"));
-
-  WebSerial.printf("(mode, color): %u, %i\n", selectedModeIdx, selectedColorIdx);
-  // WebSerial.printf("")
-  // WebSerial.print(selectedModeIdx); Serial.print(F(", "));
-  // WebSerial.print(selectedColorIdx); Serial.println(F(")"));
-  // WebSerial.print(F("(mode, color): ("));
+  #ifdef OTA_ENABLED
+    WebSerial.printf("(mode, color): %u, %i\n", selectedModeIdx, selectedColorIdx);
+  #else
+    Serial.print(F("(mode, color): ("));
+    Serial.print(selectedModeIdx); Serial.print(F(", "));
+    Serial.print(selectedColorIdx); Serial.println(F(")"));
+  #endif
 }
 
 #endif

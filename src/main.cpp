@@ -363,7 +363,12 @@ void displayGauge(uint32_t color, float percentFilled)
 
 void showBootIndicator() {
   bootCount++;
-  WebSerial.printf("Boot #%i\n", bootCount);
+
+  #ifdef OTA_ENABLED
+    WebSerial.printf("Boot #%i\n", bootCount);
+  #else
+    Serial.printf("Boot #%i\n", bootCount);
+  #endif
 
   uint8_t ledToTurnOn = bootCount <= 1 ? LED_RED : LED_GREEN;
   digitalWrite(ledToTurnOn, LOW);
@@ -375,7 +380,9 @@ void showBootIndicator() {
 void setup() {
   Serial.begin(115200);
 
-  setupOTAUpdateAndSerialMonitor();
+  #ifdef OTA_ENABLED
+    setupOTAUpdateAndSerialMonitor();
+  #endif
 
   setupModes();
 
@@ -409,7 +416,11 @@ void setup() {
 
 void goToSleep() {
   //WebSerial.printf("Going to sleep for %i seconds. Press the button to wake me up.\n", TIME_TO_SLEEP);
-  WebSerial.println(F("Going to sleep..."));
+  #ifdef OTA_ENABLED
+    WebSerial.println(F("Going to sleep..."));
+  #else
+    Serial.println(F("Going to sleep..."));
+  #endif
   
   
   // Fade to black over a period of about 1 second
@@ -420,7 +431,12 @@ void goToSleep() {
   }
   fill_solid(leds, NUM_LEDS, CRGB::Black);  // turn off LEDs just in case they didn't fade all the way to black
   FastLED.show();
-  WebSerial.flush(); 
+  
+  #ifdef OTA_ENABLED
+    WebSerial.flush();
+  #else
+    Serial.flush();
+  #endif
   
   // esp_sleep_enable_timer_wakeup(TIME_TO_SLEEP * uS_TO_S_FACTOR); // Wake up after a period of time
   esp_deep_sleep_start();
@@ -614,7 +630,11 @@ void changeBrightness(bool changeDirection)
 
     FastLED.setBrightness(getGamma(brightness));
 
-    Serial.println(brightness);
+    #ifdef OTA_ENABLED
+      WebSerial.println(brightness);
+    #else
+      Serial.println(brightness);
+    #endif
 
     // Display brightness gauge, adjusted for minimum being greater than zero
     float brightnessPercent = (float)(brightness - minBrightness) / (float)(maxBrightness - minBrightness);
@@ -970,7 +990,6 @@ void btnAction(uint8_t clickCount, bool hold = false, bool btnHoldActionComplete
   else if (hold && (clickCount == 2)) {
     if (!btnHoldActionComplete) {
       // First Dbl-click hold
-      WebSerial.println(F("Go home!"));
       loadHomeMode();
     }
     else {
@@ -999,7 +1018,11 @@ void btnAction(uint8_t clickCount, bool hold = false, bool btnHoldActionComplete
 void saveSettings()
 {
   #ifdef DEBUG
-    Serial.println(F("Save Settings"));
+    #ifdef OTA_ENABLED
+      WebSerial.println(F("Save Settings"));
+    #else
+      Serial.println(F("Save Settings"));
+    #endif
   #endif
   
   saveMode();
@@ -1155,7 +1178,7 @@ void checkBtnPress()
       btnActionState = 0;   // Serial.println(F("S0")); // DEBUGGING
     }
     else if (btnPressed) {
-      btnActionState = 7;     WebSerial.println(F("S7")); // DEBUGGING
+      btnActionState = 7; // WebSerial.println(F("S7")); // DEBUGGING
       btnPressStartTime = now;
     }
   }
@@ -1192,12 +1215,11 @@ void checkBtnPress()
 
 
 void logButtonState() {
-  WebSerial.print(digitalRead(BTN_PIN));
-  /*if (digitalRead(BTN_PIN) == HIGH)
-    WebSerial.print("1");
-  else
-    WebSerial.println("0");
-    */
+  #ifdef OTA_ENABLED
+    WebSerial.print(digitalRead(BTN_PIN));
+  #else
+    Serial.print(digitalRead(BTN_PIN));
+  #endif
 }
 
 void printFrameRate() {
@@ -1213,8 +1235,11 @@ void printFrameRate() {
     timeElapsed = millis() - frameRateTimerStart;
     fps = 1000 / (timeElapsed / frameRateCycles);
 
-    WebSerial.printf("%u fps\n", fps);
-    //Serial.println(fps);
+    #ifdef OTA_ENABLED
+      WebSerial.printf("%u fps\n", fps);
+    #else
+      Serial.printf("%u fps\n", fps);
+    #endif
     frameRateTimerStart = millis();
   }
 }
