@@ -8,8 +8,7 @@
  * Image Data Files
  * NOTE: UPDATE THE NUM_IMAGES CONSTANT WHEN THESE IMG DATA FILES ARE CHANGED
  *****************************************************************************/
-// #include "img_data.h"
-#include "img_data_72.h"
+#include "img_data.h"
 
 /***  Function Prototypes  ***/
 extern uint32_t getProgmemColor(uint16_t i);
@@ -1080,15 +1079,15 @@ void showImage_old(int option) {
   for (uint8_t i=0; i < imgHeight; i++) {    
     // Load from the correct image data file based on the image index
     if (option < IMG_GROUP_STARTING_INDEXES[0]) {
-      pixelColor = pgm_read_dword_near(img_72x10_data[selectedColorIdx] + pat_i_0);
+      pixelColor = pgm_read_dword_near(img_75x42_data[selectedColorIdx] + pat_i_0);
       img_group_i = 0;
     }
     else if (option < IMG_GROUP_STARTING_INDEXES[1]) {
-      pixelColor = pgm_read_dword_near(img_18x14_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[0]] + pat_i_0);
+      pixelColor = pgm_read_dword_near(img_75x100_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[0]] + pat_i_0);
       img_group_i = 1;
     }
     else if (option < IMG_GROUP_STARTING_INDEXES[2]) {
-      pixelColor = pgm_read_dword_near(img_18x18_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[1]] + pat_i_0);
+      pixelColor = pgm_read_dword_near(img_75x172_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[1]] + pat_i_0);
       img_group_i = 2;
     }
 
@@ -1130,8 +1129,27 @@ void showImage(int option) {
   for (uint8_t i=0; i < IMG_HEIGHT; i++) {    
     // Load the first image
     // Read a 32-bit word from the 16-bit address near...
-    pixelColor = pgm_read_dword_near(img_72x10_data[selectedImageIndex] + pat_i_0);
-    img_group_i = 0;
+    // Load from the correct image data file based on the image index
+    if (option < IMG_GROUP_STARTING_INDEXES[0]) {
+      pixelColor = pgm_read_dword_near(img_75x42_data[selectedColorIdx] + pat_i_0);
+      img_group_i = 0;
+    }
+    else if (option < IMG_GROUP_STARTING_INDEXES[1]) {
+      pixelColor = pgm_read_dword_near(img_75x100_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[0]] + pat_i_0);
+      img_group_i = 1;
+    }
+    else if (option < IMG_GROUP_STARTING_INDEXES[2]) {
+      pixelColor = pgm_read_dword_near(img_75x125_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[1]] + pat_i_0);
+      img_group_i = 2;
+    }
+    else if (option < IMG_GROUP_STARTING_INDEXES[3]) {
+      pixelColor = pgm_read_dword_near(img_75x150_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[1]] + pat_i_0);
+      img_group_i = 3;
+    }
+    else if (option < IMG_GROUP_STARTING_INDEXES[4]) {
+      pixelColor = pgm_read_dword_near(img_75x172_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[1]] + pat_i_0);
+      img_group_i = 4;
+    }
 
     // Set pixel color on front
     leds[i] = pixelColor;
@@ -1143,7 +1161,7 @@ void showImage(int option) {
   }
 
   // imgPixelCount = (uint16_t)IMAGE_GROUP_WIDTHS[img_group_i] * 18; // all images are 18 pixels high
-  imgPixelCount = (uint16_t)IMAGE_GROUP_WIDTHS[img_group_i] * 72; // all images are 72 pixels high
+  imgPixelCount = (uint16_t)IMAGE_GROUP_WIDTHS[img_group_i] * IMG_HEIGHT;
 
   /*EVERY_N_SECONDS(2) {
     WebSerial.printf("imgPixelCount: %i\n", imgPixelCount);
