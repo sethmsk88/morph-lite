@@ -5,8 +5,13 @@
 #include <FastLED.h>
 #include "OTA.h"
 #include "my_globals.h"
-#include "poi_patterns.h"
-// #include <MemoryUsage.h>
+
+#ifdef MORPH_LITE
+  #include "morph_lite_patterns.h"
+#else
+  #include "poi_patterns.h"
+#endif
+
 #include <Preferences.h>
 #include <driver/rtc_io.h>
 
@@ -188,7 +193,7 @@ void setupModes()
   modes[ModeName::IMAGE].numColors = NUM_IMAGES;
 
   modes[ModeName::TEST].modeName = ModeName::TEST;
-  modes[ModeName::TEST].numColors = 8;
+  modes[ModeName::TEST].numColors = 5;
 
   modes[ModeName::DEMO1].modeName = ModeName::DEMO1;
   modes[ModeName::DEMO1].numColors = modes[ModeName::IMAGE].numColors
@@ -347,7 +352,7 @@ void displayGauge(uint32_t color, float percentFilled)
   for (int i = 0; i < NUM_LEDS; i++) {
     leds[i] = 0;
   }
-
+  
   // Set low LEDs
   for (int i = 0; i < numLEDsOnPerSide; i++) {
     leds[i] = color;
@@ -392,7 +397,10 @@ void setup() {
     preferences.begin("my_app", false); // false makes preferences read/write
   #endif
 
-  loadSavedSettings();
+  #ifndef DEBUG_SETTINGS
+    loadSavedSettings();
+  #endif
+
 
   FastLED.addLeds<WS2812, DATA_PIN, GRB>(leds, NUM_LEDS);
   FastLED.setMaxPowerInVoltsAndMilliamps(5, 800);
@@ -617,8 +625,8 @@ void changeBrightness(bool changeDirection)
     return;
   }
   
-  uint16_t changeDelay = 150;
-  static int diff = 5;
+  uint16_t changeDelay = 450;
+  static int diff = 23; // 6 steps
 
   uint8_t minBrightness = 45;
   uint8_t maxBrightness = 185;
@@ -1251,7 +1259,6 @@ void loop()
 {  
   ElegantOTA.loop();  // Required for OTA update
 
-  printFrameRate();
   // delay(1);
   // checkBtnPress();
   // show();
@@ -1307,6 +1314,12 @@ void loop()
   delaySaveSettings();
 
   // debug_outputCycleTime();
+
+  #ifdef DEBUG
+    EVERY_N_SECONDS(5) {
+      WebSerial.printf("FPS: %u\n", FastLED.getFPS());
+    }
+  #endif
 
   #ifdef BOARD_ESP32_NANO
     delay(1); // Fix for Nano ESP32 timing issue

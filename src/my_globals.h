@@ -31,8 +31,11 @@
 #include <Preferences.h>
 
 #define DEBUG  // Show debugging print statements
+// #define DEBUG_SETTINGS // Do not load settings from memory
 
 #define OTA_ENABLED  // Comment this out to disable OTA update
+
+#define MORPH_LITE  // Enabled if programming Morph Staff Lite
 
 /*** Uncomment the board type that is being used ***/
 #define BOARD_ESP32_NANO
