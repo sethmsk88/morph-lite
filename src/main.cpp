@@ -337,6 +337,17 @@ void loadSavedSettings()
   #endif
 }
 
+void displayGauge2(uint32_t color, float percentFilled)
+{
+  int gaugeLEDCount = (int)round((float)NUM_LEDS * percentFilled);
+
+  fill_solid(leds, NUM_LEDS, 0);
+  for (int i = NUM_LEDS-1; i >= NUM_LEDS-gaugeLEDCount; i--) {
+    leds[i] = color;
+  }
+  FastLED.show();
+}
+
 
 /**********************************************************************************************
  * Display a gauge by lighting up a percentage of the LEDs starting at the lowest index, and
@@ -344,6 +355,11 @@ void loadSavedSettings()
  ***********************************************************************************************/
 void displayGauge(uint32_t color, float percentFilled)
 {
+  #ifdef MORPH_LITE
+     displayGauge2(color, percentFilled);
+     return;
+  #endif
+  
   int numLEDsOnPerSide = (int)round((float)NUM_LEDS / 2 * percentFilled);
   int low = numLEDsOnPerSide;
   int high = NUM_LEDS - numLEDsOnPerSide;
