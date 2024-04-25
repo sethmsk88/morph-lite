@@ -1194,7 +1194,7 @@ void showImage(int option) {
     leds[i] = pixelColor;
 
     // Set pixel color on back
-    leds[NUM_LEDS - 1 - i] = pixelColor;
+    // leds[NUM_LEDS - 1 - i] = pixelColor;
 
     pat_i_0++;
   }
