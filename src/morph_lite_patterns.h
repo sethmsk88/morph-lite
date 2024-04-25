@@ -1062,6 +1062,7 @@ void testMode(int option)
  * Mode: Color Shift
  * Show an image one column at a time
  ******************************************************************************/
+/*
 void showImage_old(int option) {
   uint8_t imgHeight = NUM_LEDS / 2;
   uint32_t pixelColor;
@@ -1106,6 +1107,7 @@ void showImage_old(int option) {
 
   FastLED.show();
 }
+*/
 
 // Refresh rate
 // 150 leds * 24 bits = 3600 bits of pixel data
@@ -1116,7 +1118,7 @@ void showImage(int option) {
   // uint16_t imgHeight = NUM_LEDS / 2;
   uint32_t pixelColor;
   uint16_t imgPixelCount;
-  
+
   // Get index of current image group
   uint8_t img_group_i = 0;
   uint8_t selectedImageIndex = 0; // 0 = First Image for TESTING
@@ -1127,26 +1129,67 @@ void showImage(int option) {
     // Read a 32-bit word from the 16-bit address near...
     // Load from the correct image data file based on the image index
     if (option < IMG_GROUP_STARTING_INDEXES[0]) {
-      pixelColor = pgm_read_dword_near(img_75x42_data[selectedColorIdx] + pat_i_0);
+      pixelColor = pgm_read_dword_near(img_70x51_data[selectedColorIdx] + pat_i_0);
       img_group_i = 0;
     }
+    
     else if (option < IMG_GROUP_STARTING_INDEXES[1]) {
-      pixelColor = pgm_read_dword_near(img_75x100_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[0]] + pat_i_0);
+      pixelColor = pgm_read_dword_near(img_70x76_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[0]] + pat_i_0);
       img_group_i = 1;
     }
     else if (option < IMG_GROUP_STARTING_INDEXES[2]) {
-      pixelColor = pgm_read_dword_near(img_75x125_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[1]] + pat_i_0);
+      pixelColor = pgm_read_dword_near(img_70x86_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[1]] + pat_i_0);
       img_group_i = 2;
     }
     else if (option < IMG_GROUP_STARTING_INDEXES[3]) {
-      pixelColor = pgm_read_dword_near(img_75x150_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[2]] + pat_i_0);
+      pixelColor = pgm_read_dword_near(img_70x105_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[2]] + pat_i_0);
       img_group_i = 3;
     }
     else if (option < IMG_GROUP_STARTING_INDEXES[4]) {
-      pixelColor = pgm_read_dword_near(img_75x172_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[3]] + pat_i_0);
+      pixelColor = pgm_read_dword_near(img_70x113_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[3]] + pat_i_0);
       img_group_i = 4;
     }
-
+    else if (option < IMG_GROUP_STARTING_INDEXES[5]) {
+      pixelColor = pgm_read_dword_near(img_70x130_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[4]] + pat_i_0);
+      img_group_i = 5;
+    }
+    else if (option < IMG_GROUP_STARTING_INDEXES[6]) {
+      pixelColor = pgm_read_dword_near(img_70x131_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[5]] + pat_i_0);
+      img_group_i = 6;
+    }
+    else if (option < IMG_GROUP_STARTING_INDEXES[7]) {
+      pixelColor = pgm_read_dword_near(img_70x133_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[6]] + pat_i_0);
+      img_group_i = 7;
+    }
+    else if (option < IMG_GROUP_STARTING_INDEXES[8]) {
+      pixelColor = pgm_read_dword_near(img_70x138_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[7]] + pat_i_0);
+      img_group_i = 8;
+    }
+    else if (option < IMG_GROUP_STARTING_INDEXES[9]) {
+      pixelColor = pgm_read_dword_near(img_70x140_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[8]] + pat_i_0);
+      img_group_i = 9;
+    }
+    else if (option < IMG_GROUP_STARTING_INDEXES[10]) {
+      pixelColor = pgm_read_dword_near(img_70x148_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[9]] + pat_i_0);
+      img_group_i = 10;
+    }
+    else if (option < IMG_GROUP_STARTING_INDEXES[11]) {
+      pixelColor = pgm_read_dword_near(img_70x169_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[10]] + pat_i_0);
+      img_group_i = 11;
+    }
+    else if (option < IMG_GROUP_STARTING_INDEXES[12]) {
+      pixelColor = pgm_read_dword_near(img_70x173_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[11]] + pat_i_0);
+      img_group_i = 12;
+    }
+    else if (option < IMG_GROUP_STARTING_INDEXES[13]) {
+      pixelColor = pgm_read_dword_near(img_70x199_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[12]] + pat_i_0);
+      img_group_i = 13;
+    }
+    else if (option < IMG_GROUP_STARTING_INDEXES[14]) {
+      pixelColor = pgm_read_dword_near(img_70x226_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[13]] + pat_i_0);
+      img_group_i = 14;
+    }
+    
     // Set pixel color on front
     leds[i] = pixelColor;
 
