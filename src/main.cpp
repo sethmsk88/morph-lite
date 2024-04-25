@@ -51,6 +51,7 @@
 #endif
 */
 void delaySaveSettings(bool delaySave = false);
+void saveSettings();
 
 /*********************************************************************************
  * GLOBAL VARIABLES
@@ -437,16 +438,16 @@ void setup() {
 }
 
 void goToSleep() {
-  //WebSerial.printf("Going to sleep for %i seconds. Press the button to wake me up.\n", TIME_TO_SLEEP);
+  saveSettings();
   #ifdef OTA_ENABLED
     WebSerial.println(F("Going to sleep..."));
   #else
     Serial.println(F("Going to sleep..."));
   #endif
-  
-  
+
   // Fade to black over a period of about 1 second
-  for (int i = 0; i < 20; i++) {
+  for (int i = 0; i < 20; i++)
+  {
     fadeToBlackBy(leds, NUM_LEDS, 45);
     FastLED.show();
     delay(50);
