@@ -1199,6 +1199,12 @@ void showImage(int option) {
     pat_i_0++;
   }
 
+  // Turn off unused pixels
+  // We currently have 75 leds, but we are using 70 pixel images
+  for (uint8_t i=IMG_HEIGHT; i < NUM_LEDS; i++) {
+    leds[i] = 0;
+  }
+
   // imgPixelCount = (uint16_t)IMAGE_GROUP_WIDTHS[img_group_i] * 18; // all images are 18 pixels high
   imgPixelCount = (uint16_t)IMAGE_GROUP_WIDTHS[img_group_i] * IMG_HEIGHT;
 
