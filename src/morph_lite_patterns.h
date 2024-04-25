@@ -1139,11 +1139,11 @@ void showImage(int option) {
       img_group_i = 2;
     }
     else if (option < IMG_GROUP_STARTING_INDEXES[3]) {
-      pixelColor = pgm_read_dword_near(img_75x150_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[1]] + pat_i_0);
+      pixelColor = pgm_read_dword_near(img_75x150_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[2]] + pat_i_0);
       img_group_i = 3;
     }
     else if (option < IMG_GROUP_STARTING_INDEXES[4]) {
-      pixelColor = pgm_read_dword_near(img_75x172_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[1]] + pat_i_0);
+      pixelColor = pgm_read_dword_near(img_75x172_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[3]] + pat_i_0);
       img_group_i = 4;
     }
 
