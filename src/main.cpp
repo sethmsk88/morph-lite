@@ -413,14 +413,8 @@ void setup() {
     preferences.begin("my_app", false); // false makes preferences read/write
   #endif
 
-  #ifndef DEBUG_SETTINGS
-    loadSavedSettings();
-  #endif
-
-
   FastLED.addLeds<WS2812, DATA_PIN, GRB>(leds, NUM_LEDS);
   FastLED.setMaxPowerInVoltsAndMilliamps(5, 800);
-
   FastLED.setBrightness(20);
 
   // Initialize button
@@ -433,7 +427,11 @@ void setup() {
   rtc_gpio_pulldown_dis((gpio_num_t)digitalPinToGPIONumber(BTN_PIN));
   rtc_gpio_pullup_en((gpio_num_t)digitalPinToGPIONumber(BTN_PIN));
   esp_sleep_enable_ext0_wakeup((gpio_num_t)digitalPinToGPIONumber(BTN_PIN), LOW); // GPIO5 = D2
-  delay(500);  // Adding a 1 second delay to debounce the button press
+  delay(500);  // Adding a half second delay to debounce the button press
+
+  #ifndef DEBUG_SETTINGS
+    loadSavedSettings();
+  #endif
 
   randomSeed(analogRead(0)); // seed random number generator for functions that need it
 }
@@ -1273,7 +1271,9 @@ void printFrameRate() {
  ********************************************************/
 void loop()
 {  
-  ElegantOTA.loop();  // Required for OTA update
+  #ifdef OTA_ENABLED
+    ElegantOTA.loop();  // Required for OTA update
+  #endif
 
   // delay(1);
   // checkBtnPress();
@@ -1333,7 +1333,11 @@ void loop()
 
   #ifdef DEBUG
     EVERY_N_SECONDS(5) {
-      WebSerial.printf("FPS: %u\n", FastLED.getFPS());
+      #ifdef OTA_ENABLED
+        WebSerial.printf("FPS: %u\n", FastLED.getFPS());
+      #else
+        Serial.printf("FPS: %u\n", FastLED.getFPS());
+      #endif
     }
   #endif
 

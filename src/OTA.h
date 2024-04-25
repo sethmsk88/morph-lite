@@ -32,7 +32,6 @@ void webSerialSetup() {
 
 void printWebSerialIP() {
   EVERY_N_SECONDS(5) {
-    WebSerial.print(F("IP address: "));
     WebSerial.println(WiFi.localIP());
     Serial.println(WiFi.localIP());
   }
@@ -47,7 +46,7 @@ void onOTAStart() {
 void onOTAProgress(size_t current, size_t final) {
   // Log every 1 second
   if (millis() - ota_progress_millis > 1000) {
-    ota_progress_millis = millis();+
+    ota_progress_millis = millis();
     Serial.printf("OTA Progress Current: %u bytes, Final: %u bytes\n", current, final);
   }
 }
@@ -65,13 +64,17 @@ void onOTAEnd(bool success) {
 void setupOTAUpdateAndSerialMonitor() {
   WiFi.mode(WIFI_STA);
   WiFi.begin(ssid, password);
+
+  // WiFi.mode(WIFI_AP);
+  // WiFi.softAP(ssid, password);
+
   Serial.println("");
 
-  // Wait for connection
   while (WiFi.status() != WL_CONNECTED) {
     delay(500);
     Serial.print(".");
   }
+
   delay(500);  // Delay to give the Serial monitor a second to start up
   Serial.println("");
   Serial.print("Connected to ");
