@@ -415,7 +415,7 @@ void setup() {
   #endif
 
   FastLED.addLeds<WS2812, DATA_PIN, GRB>(leds, NUM_LEDS);
-  FastLED.setMaxPowerInVoltsAndMilliamps(5, 800);
+  FastLED.setMaxPowerInVoltsAndMilliamps(5, 1500);
   FastLED.setBrightness(20);
 
   // Initialize button
@@ -643,8 +643,8 @@ void changeBrightness(bool changeDirection)
   uint16_t changeDelay = 450;
   static int diff = 23; // 6 steps
 
-  uint8_t minBrightness = 45;
-  uint8_t maxBrightness = 185;
+  uint16_t minBrightness = 45;
+  uint16_t maxBrightness = 255; // Was 185
 
   EVERY_N_MILLISECONDS(changeDelay) {
     brightness += diff * direction;
@@ -706,7 +706,7 @@ void show()
   switch (selectedModeIdx) {
     case ModeName::COLOR_SCROLL:
       colorScroll();
-      //snake();
+      // snake();
       break;
     case ModeName::SOLID:
       solid(selectedColorIdx);
@@ -1333,11 +1333,13 @@ void loop()
   // debug_outputCycleTime();
 
   #ifdef DEBUG
-    EVERY_N_SECONDS(5) {
+    printFrameRate();
+    EVERY_N_SECONDS(5)
+    {
       #ifdef OTA_ENABLED
         WebSerial.printf("FPS: %u\n", FastLED.getFPS());
       #else
-        Serial.printf("FPS: %u\n", FastLED.getFPS());
+        // Serial.printf("FPS: %u\n", FastLED.getFPS());
       #endif
     }
   #endif
