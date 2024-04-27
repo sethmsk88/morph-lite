@@ -210,24 +210,31 @@ void twinkle2(int option)
   }
   
   blur1d(leds, NUM_LEDS, 5);
-  fadeToBlackBy(leds, NUM_LEDS, 10);
+  fadeToBlackBy(leds, NUM_LEDS, 30);
   
   // Limit speed of new twinkle creation
   if (iter8_1 % speed == 0) {
-    byte pos = random8(NUM_LEDS / 2);
-    
-        leds[pos] = getColorFromPaletteByIndex(0, random8());
-        leds[(pos+1) % (NUM_LEDS / 2)] = getColorFromPaletteByIndex(0, random8());
+    // byte pos = random8(NUM_LEDS / 2); // Split strip length to get a more distributed twinkle effect
+    byte pos = random8((NUM_LEDS/2) - 1);
+
+    // Light two leds next to each other
+    // leds[pos] = getColorFromPaletteByIndex(0, random8());
+    // leds[(pos+1) % (NUM_LEDS)] = getColorFromPaletteByIndex(0, random8());
 
     // Alternate between colors
     if (iter8_0 % 2 == 0) {
-      leds[pos] = leds[NUM_LEDS - pos] = leds[(pos+1) % (NUM_LEDS / 2)] = CHSV(hue1, sat1, 255);
+      // leds[pos] = leds[NUM_LEDS - pos] = CHSV(hue1, sat1, 255);
+      leds[pos] = leds[(pos+1) % (NUM_LEDS)] = CHSV(hue1, sat1, 255);
     }
     else {
-      leds[pos] = leds[NUM_LEDS - pos] = leds[(pos+1) % (NUM_LEDS / 2)] = CHSV(hue2, sat2, 255);
+      // leds[pos] = leds[NUM_LEDS - pos] = CHSV(hue2, sat2, 255);
+      leds[pos] = leds[(pos+1) % (NUM_LEDS)] = CHSV(hue2, sat2, 255);
     }
 
-    iter8_0++;
+    // Copy newly lit led to the second half of the strip
+    leds[(NUM_LEDS - 1) - pos] = leds[((NUM_LEDS - 1) - (pos + 1)) % (NUM_LEDS)] = leds[pos];
+
+    iter8_0++;  // Iterator for color alternator
   }
 
   iter8_1++;  // Increment speed limiter 
@@ -1113,6 +1120,7 @@ void showImage_old(int option) {
 // 150 leds * 24 bits = 3600 bits of pixel data
 // WS2812 leds have a refresh rate of 800KHz
 // Theoretical maximum refresh rate would be 222 FPS
+// 75 leds * 24 bits = 1800 bits of data. Theoretical max would be 800KHz / 1800 = 444 FPS
 
 void showImage(int option) {
   // uint16_t imgHeight = NUM_LEDS / 2;
@@ -1261,9 +1269,7 @@ void demo1()
   uint8_t option = demoModeIndex(selectedColorIdx, modes[ModeName::DEMO1].numColors);
   
   if (option < modes[ModeName::TEST].numColors) {
-    #if INCLUDE_IMAGES == true
-      showImage(option);
-    #endif
+    showImage(option);
   }
   else {
     testMode(option - modes[ModeName::IMAGE].numColors);
