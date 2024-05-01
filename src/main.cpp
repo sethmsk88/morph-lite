@@ -644,7 +644,7 @@ void changeBrightness(bool changeDirection)
   static int diff = 23; // 6 steps
 
   uint16_t minBrightness = 45;
-  uint16_t maxBrightness = 255; // Was 185
+  uint16_t maxBrightness = 220; // Was 185
 
   EVERY_N_MILLISECONDS(changeDelay) {
     brightness += diff * direction;
