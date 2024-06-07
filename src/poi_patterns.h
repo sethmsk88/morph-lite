@@ -1462,6 +1462,7 @@ void colorScroll()
   }
 
   EVERY_N_MILLIS(35) {
+    // Iterator that wraps around at NUM_LEDS
     iter8_0 = iter8_0 < gradLength - 1 ? iter8_0 + 1 : 0;
   }
 

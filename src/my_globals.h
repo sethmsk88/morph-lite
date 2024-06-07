@@ -42,7 +42,8 @@
 // #define BOARD_ARDUINO_NANO
 
 /*** Uncomment the LED strip type that is being used ***/
-#define TINY_LED_STRIP // Tiny LEDs test strip
+// #define TINY_LED_STRIP // Tiny LEDs test strip
+#define BIG_LED_STRIP // Old WS2812 strip LEDs
 
 // Board Config - Ardiuno Nano 
 #ifdef BOARD_ARDUINO_NANO
@@ -57,12 +58,13 @@
   #define TIME_TO_SLEEP  10        /* Time ESP32 will sleep (in seconds) */
 #endif
 
-#ifdef TINY_LED_STRIP
+#if defined(TINY_LED_STRIP) || defined(BIG_LED_STRIP)
   #define LED_TYPE WS2812
   // #define NUM_LEDS 150
   // #define NUM_LEDS 36 // USE THIS LED COUNT UNTIL I get the morph poi code working
   // #define NUM_LEDS 72
-  #define NUM_LEDS 75  // 72 pixel images
+  // #define NUM_LEDS 75  // 72 pixel images
+  #define NUM_LEDS 36  // 36 pixel images
   #define COLOR_ORDER GRB
 #endif
 

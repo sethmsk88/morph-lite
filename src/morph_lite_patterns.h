@@ -8,7 +8,7 @@
  * Image Data Files
  * NOTE: UPDATE THE NUM_IMAGES CONSTANT WHEN THESE IMG DATA FILES ARE CHANGED
  *****************************************************************************/
-#include "img_data.h"
+#include "img_data_36.h"
 
 /***  Function Prototypes  ***/
 extern uint32_t getProgmemColor(uint16_t i);
@@ -1086,17 +1086,69 @@ void showImage(int option) {
     // Read a 32-bit word from the 16-bit address near...
     // Load from the correct image data file based on the image index
     if (option < IMG_GROUP_STARTING_INDEXES[0]) {
-      pixelColor = pgm_read_dword_near(img_70x49_data[selectedColorIdx] + pat_i_0);
+      pixelColor = pgm_read_dword_near(img_36x26_data[selectedColorIdx] + pat_i_0);
       img_group_i = 0;
     }
     
     else if (option < IMG_GROUP_STARTING_INDEXES[1]) {
-      pixelColor = pgm_read_dword_near(img_70x50_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[0]] + pat_i_0);
+      pixelColor = pgm_read_dword_near(img_36x39_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[0]] + pat_i_0);
       img_group_i = 1;
     }
     else if (option < IMG_GROUP_STARTING_INDEXES[2]) {
-      pixelColor = pgm_read_dword_near(img_70x52_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[1]] + pat_i_0);
+      pixelColor = pgm_read_dword_near(img_36x44_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[1]] + pat_i_0);
       img_group_i = 2;
+    }
+    else if (option < IMG_GROUP_STARTING_INDEXES[3]) {
+      pixelColor = pgm_read_dword_near(img_36x44_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[2]] + pat_i_0);
+      img_group_i = 3;
+    }
+    else if (option < IMG_GROUP_STARTING_INDEXES[4]) {
+      pixelColor = pgm_read_dword_near(img_36x54_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[3]] + pat_i_0);
+      img_group_i = 4;
+    }
+    else if (option < IMG_GROUP_STARTING_INDEXES[5]) {
+      pixelColor = pgm_read_dword_near(img_36x58_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[4]] + pat_i_0);
+      img_group_i = 5;
+    }
+    else if (option < IMG_GROUP_STARTING_INDEXES[6]) {
+      pixelColor = pgm_read_dword_near(img_36x66_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[5]] + pat_i_0);
+      img_group_i = 6;
+    }
+    else if (option < IMG_GROUP_STARTING_INDEXES[7]) {
+      pixelColor = pgm_read_dword_near(img_36x67_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[6]] + pat_i_0);
+      img_group_i = 7;
+    }
+    else if (option < IMG_GROUP_STARTING_INDEXES[8]) {
+      pixelColor = pgm_read_dword_near(img_36x68_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[7]] + pat_i_0);
+      img_group_i = 8;
+    }
+    else if (option < IMG_GROUP_STARTING_INDEXES[9]) {
+      pixelColor = pgm_read_dword_near(img_36x70_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[8]] + pat_i_0);
+      img_group_i = 9;
+    }
+    else if (option < IMG_GROUP_STARTING_INDEXES[10]) {
+      pixelColor = pgm_read_dword_near(img_36x72_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[9]] + pat_i_0);
+      img_group_i = 10;
+    }
+    else if (option < IMG_GROUP_STARTING_INDEXES[11]) {
+      pixelColor = pgm_read_dword_near(img_36x76_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[10]] + pat_i_0);
+      img_group_i = 11;
+    }
+    else if (option < IMG_GROUP_STARTING_INDEXES[12]) {
+      pixelColor = pgm_read_dword_near(img_36x86_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[11]] + pat_i_0);
+      img_group_i = 12;
+    }
+    else if (option < IMG_GROUP_STARTING_INDEXES[13]) {
+      pixelColor = pgm_read_dword_near(img_36x88_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[12]] + pat_i_0);
+      img_group_i = 13;
+    }
+    else if (option < IMG_GROUP_STARTING_INDEXES[14]) {
+      pixelColor = pgm_read_dword_near(img_36x102_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[13]] + pat_i_0);
+      img_group_i = 14;
+    }
+    else if (option < IMG_GROUP_STARTING_INDEXES[15]) {
+      pixelColor = pgm_read_dword_near(img_36x116_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[14]] + pat_i_0);
+      img_group_i = 15;
     }
     
     // Set pixel color on front
