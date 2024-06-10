@@ -8,7 +8,7 @@
  * Image Data Files
  * NOTE: UPDATE THE NUM_IMAGES CONSTANT WHEN THESE IMG DATA FILES ARE CHANGED
  *****************************************************************************/
-#include "img_data_36.h"
+#include "img_data_35.h"
 
 /***  Function Prototypes  ***/
 extern uint32_t getProgmemColor(uint16_t i);
@@ -1086,10 +1086,10 @@ void showImage(int option) {
     // Read a 32-bit word from the 16-bit address near...
     // Load from the correct image data file based on the image index
     if (option < IMG_GROUP_STARTING_INDEXES[0]) {
-      pixelColor = pgm_read_dword_near(img_36x26_data[selectedColorIdx] + pat_i_0);
+      pixelColor = pgm_read_dword_near(img_35x35_data[selectedColorIdx] + pat_i_0);
       img_group_i = 0;
     }
-    
+    /*
     else if (option < IMG_GROUP_STARTING_INDEXES[1]) {
       pixelColor = pgm_read_dword_near(img_36x39_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[0]] + pat_i_0);
       img_group_i = 1;
@@ -1150,6 +1150,7 @@ void showImage(int option) {
       pixelColor = pgm_read_dword_near(img_36x116_data[selectedColorIdx - IMG_GROUP_STARTING_INDEXES[14]] + pat_i_0);
       img_group_i = 15;
     }
+    */
     
     // Set pixel color on front
     leds[i] = pixelColor;

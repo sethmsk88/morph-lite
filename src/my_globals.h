@@ -64,7 +64,7 @@
   // #define NUM_LEDS 36 // USE THIS LED COUNT UNTIL I get the morph poi code working
   // #define NUM_LEDS 72
   // #define NUM_LEDS 75  // 72 pixel images
-  #define NUM_LEDS 36  // 36 pixel images
+  #define NUM_LEDS 35  // 35 pixel images
   #define COLOR_ORDER GRB
 #endif
 
