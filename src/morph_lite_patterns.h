@@ -8,7 +8,7 @@
  * Image Data Files
  * NOTE: UPDATE THE NUM_IMAGES CONSTANT WHEN THESE IMG DATA FILES ARE CHANGED
  *****************************************************************************/
-#include "img_data_35.h"
+#include "img_data_70.h"
 
 /***  Function Prototypes  ***/
 extern uint32_t getProgmemColor(uint16_t i);
@@ -1086,7 +1086,7 @@ void showImage(int option) {
     // Read a 32-bit word from the 16-bit address near...
     // Load from the correct image data file based on the image index
     if (option < IMG_GROUP_STARTING_INDEXES[0]) {
-      pixelColor = pgm_read_dword_near(img_35x35_data[selectedColorIdx] + pat_i_0);
+      pixelColor = pgm_read_dword_near(img_70x70_data[selectedColorIdx] + pat_i_0);
       img_group_i = 0;
     }
     /*
@@ -1220,13 +1220,16 @@ uint8_t demoModeIndex(uint8_t idx, uint8_t numColors)
 // Demo 1 - Images and Test patterns
 void demo1()
 {
-  uint8_t option = demoModeIndex(selectedColorIdx, modes[ModeName::DEMO1].numColors);
-  
-  if (option < modes[ModeName::TEST].numColors) {
-    showImage(option);
+  // uint8_t option = demoModeIndex(selectedColorIdx, modes[ModeName::DEMO1].numColors);
+  /*EVERY_N_SECONDS(3) {
+    Serial.println(selectedColorIdx);
+  }*/
+
+  if (selectedColorIdx < modes[ModeName::IMAGE].numColors) {
+    showImage(selectedColorIdx);
   }
   else {
-    testMode(option - modes[ModeName::IMAGE].numColors);
+    testMode(selectedColorIdx - modes[ModeName::TEST].numColors);
   }
 }
 

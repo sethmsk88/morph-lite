@@ -483,7 +483,7 @@
                 ]
             },
             "defines": [
-                "PLATFORMIO=60114",
+                "PLATFORMIO=60115",
                 "ARDUINO_NANO_ESP32",
                 "BOARD_HAS_PIN_REMAP",
                 "BOARD_HAS_PSRAM",

@@ -1295,7 +1295,7 @@ void loop()
   */
   // return;
 
-  const uint16_t loopMilliseconds = 7000; // Timeout for autoplay
+  const uint16_t loopMilliseconds = 9000; // Timeout for autoplay
 
   // Displaying an alert overrides showing a pattern
   if (displayAlertFlag)
