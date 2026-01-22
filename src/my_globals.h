@@ -28,7 +28,7 @@
 #define MY_GLOBALS_H
 
 #include <FastLED.h>
-#include <Preferences.h>
+// #include <Preferences.h>
 
 #define DEBUG  // Show debugging print statements
 // #define DEBUG_SETTINGS // Do not load settings from memory
@@ -38,8 +38,8 @@
 #define MORPH_LITE  // Enabled if programming Morph Staff Lite
 
 /*** Uncomment the board type that is being used ***/
-#define BOARD_ESP32_NANO
-// #define BOARD_ARDUINO_NANO
+// #define BOARD_ESP32_NANO
+#define BOARD_ARDUINO_NANO
 
 /*** Uncomment the LED strip type that is being used ***/
 #define TINY_LED_STRIP // Tiny LEDs test strip
@@ -48,15 +48,15 @@
 // Board Config - Ardiuno Nano 
 #ifdef BOARD_ARDUINO_NANO
   #include <EEPROM.h>
-#endif
-
-// Board Config - Arduino ESP32 Nano
-#ifdef BOARD_ESP32_NANO
+  #define BTN_PIN 8  // Digital pin 8 for Arduino Nano
+  #define DATA_PIN 11 // Digital pin 11 for WS2812 data
+#else
+  // ESP32 Nano pins
   #define BTN_PIN D2 // GPIO5 = D2
-  #define DATA_PIN GPIO_NUM_6  // GPIO7 = D4 - MUST USE GPIO NUMBER FOR FastLED.addLeds to work
-  #define TIME_UNTIL_SLEEP  5        /* Time ESP32 will go to sleep (in seconds) */
-  #define TIME_TO_SLEEP  10        /* Time ESP32 will sleep (in seconds) */
+  #define DATA_PIN GPIO_NUM_6  // GPIO7 = D4
 #endif
+#define TIME_UNTIL_SLEEP  5        /* Time ESP32 will go to sleep (in seconds) */
+#define TIME_TO_SLEEP  10        /* Time ESP32 will sleep (in seconds) */
 
 #if defined(TINY_LED_STRIP) || defined(BIG_LED_STRIP)
   #define LED_TYPE WS2812

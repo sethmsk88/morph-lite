@@ -3,7 +3,7 @@
  *****************************************************************************/
 #include <Arduino.h>
 #include <FastLED.h>
-#include "OTA.h"
+// #include "OTA.h"
 #include "my_globals.h"
 
 #ifdef MORPH_LITE
@@ -12,8 +12,8 @@
   #include "poi_patterns.h"
 #endif
 
-#include <Preferences.h>
-#include <driver/rtc_io.h>
+// #include <Preferences.h>
+// #include <driver/rtc_io.h>
 
 #if !defined(BOARD_ARDUINO_NANO) && !defined(BOARD_ESP32_NANO)
   #error "Define BOARD_ARDUINO_NANO or BOARD_ESP32_NANO"
@@ -45,11 +45,10 @@
 /*********************************************************************************
  * FUNCTION PROTOTYPES
  *********************************************************************************/
-/*
-#if BOARD_TYPE == ARDUINO
+#if defined(BOARD_ARDUINO_NANO)
   void initEEPROM(bool force = false);
 #endif
-*/
+
 void delaySaveSettings(bool delaySave = false);
 void saveSettings();
 
@@ -157,8 +156,8 @@ uint32_t colors[MAX_NUM_COLORS];
 // Define the array of leds
 CRGB leds[NUM_LEDS];
 
-Preferences preferences;
-RTC_DATA_ATTR int bootCount = 0;
+// Preferences preferences;
+// RTC_DATA_ATTR int bootCount = 0;
 
 // Configure the number of patterns/colors available in each mode
 void setupModes()
@@ -383,18 +382,18 @@ void displayGauge(uint32_t color, float percentFilled)
   FastLED.show();
 }
 
-void showBootIndicator() {
-  bootCount++;
+// void showBootIndicator() {
+//   bootCount++;
 
-  #ifdef OTA_ENABLED
-    WebSerial.printf("Boot #%i\n", bootCount);
-  #else
-    Serial.printf("Boot #%i\n", bootCount);
-  #endif
+//   #ifdef OTA_ENABLED
+//     WebSerial.printf("Boot #%i\n", bootCount);
+//   #else
+//     Serial.printf("Boot #%i\n", bootCount);
+//   #endif
 
-  uint8_t ledToTurnOn = bootCount <= 1 ? LED_RED : LED_GREEN;
-  digitalWrite(ledToTurnOn, LOW);
-}
+//   uint8_t ledToTurnOn = bootCount <= 1 ? LED_RED : LED_GREEN;
+//   digitalWrite(ledToTurnOn, LOW);
+// }
 
 /******************************************************************************************************
  * Setup Function
@@ -423,11 +422,14 @@ void setup() {
 
   // showBootIndicator();
 
-  // Configure button for deep sleep wakeup
-  esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON);
-  rtc_gpio_pulldown_dis((gpio_num_t)digitalPinToGPIONumber(BTN_PIN));
-  rtc_gpio_pullup_en((gpio_num_t)digitalPinToGPIONumber(BTN_PIN));
-  esp_sleep_enable_ext0_wakeup((gpio_num_t)digitalPinToGPIONumber(BTN_PIN), LOW); // GPIO5 = D2
+  #if defined(BOARD_ESP32_NANO)
+    // Configure button for deep sleep wakeup
+    esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON);
+    rtc_gpio_pulldown_dis((gpio_num_t)digitalPinToGPIONumber(BTN_PIN));
+    rtc_gpio_pullup_en((gpio_num_t)digitalPinToGPIONumber(BTN_PIN));
+    esp_sleep_enable_ext0_wakeup((gpio_num_t)digitalPinToGPIONumber(BTN_PIN), LOW); // GPIO5 = D2
+  #endif
+  
   delay(500);  // Adding a half second delay to debounce the button press
 
   #ifndef DEBUG_SETTINGS
@@ -461,8 +463,13 @@ void goToSleep() {
     Serial.flush();
   #endif
   
-  // esp_sleep_enable_timer_wakeup(TIME_TO_SLEEP * uS_TO_S_FACTOR); // Wake up after a period of time
-  esp_deep_sleep_start();
+  #if defined(BOARD_ESP32_NANO)
+    // esp_sleep_enable_timer_wakeup(TIME_TO_SLEEP * uS_TO_S_FACTOR); // Wake up after a period of time
+    esp_deep_sleep_start();
+  #else
+    // Arduino Nano doesn't have deep sleep, just halt
+    Serial.println(F("Arduino Nano cannot deep sleep"));
+  #endif
 }
 
 /*******************************************************
@@ -1260,8 +1267,11 @@ void printFrameRate() {
 
     #ifdef OTA_ENABLED
       WebSerial.printf("%u fps\n", fps);
-    #else
+    #elif defined(BOARD_ESP32_NANO)
       Serial.printf("%u fps\n", fps);
+    #else
+      Serial.print(fps);
+      Serial.println(F(" fps"));
     #endif
     frameRateTimerStart = millis();
   }
